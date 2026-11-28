@@ -115,16 +115,21 @@ export function makeTrucks(ctx, K, parent) {
   const FOLD = [0.035, PI - 0.05, 0.065, PI - 0.04];
   /** IK no plano da lança: ângulos absolutos θi = a − i·b que levam a ponta a (d, h) */
   function solve(d, h) {
-    let a = 1.0, b = 0.5;
+    // 1ª seção o mais em pé possível (como o operador faz); as outras 3 seguem θ = c − k·b até a ponta (Newton 2×2)
+    const rest = LEN[1] + LEN[2] + LEN[3];
+    let a0 = 1.45;
+    for (; a0 > 0.2; a0 -= 0.025) if (Math.hypot(d - LEN[0] * Math.cos(a0), h - LEN[0] * Math.sin(a0)) < 0.93 * rest) break;
+    const rx = d - LEN[0] * Math.cos(a0), ry = h - LEN[0] * Math.sin(a0);
+    let c = Math.atan2(ry, rx) + 0.6, b = 0.5;
     for (let it = 0; it < 30; it++) {
-      let fx = -d, fy = -h, ja0 = 0, ja1 = 0, jb0 = 0, jb1 = 0;
-      for (let i = 0; i < 4; i++) { const th = a - i * b, c = Math.cos(th), s = Math.sin(th); fx += LEN[i] * c; fy += LEN[i] * s; ja0 += -LEN[i] * s; ja1 += LEN[i] * c; jb0 += i * LEN[i] * s; jb1 += -i * LEN[i] * c; }
-      const det = ja0 * jb1 - jb0 * ja1; if (Math.abs(det) < 1e-6) break;
-      let da = -(fx * jb1 - jb0 * fy) / det, db = -(ja0 * fy - fx * ja1) / det;
-      const m = Math.max(Math.abs(da), Math.abs(db)); if (m > 0.25) { da *= 0.25 / m; db *= 0.25 / m; }
-      a = Math.min(1.55, Math.max(-0.3, a + da)); b = Math.min(1.25, Math.max(0, b + db));
+      let fx = -rx, fy = -ry, jc0 = 0, jc1 = 0, jb0 = 0, jb1 = 0;
+      for (let k = 0; k < 3; k++) { const L1 = LEN[k + 1], th = c - k * b, co = Math.cos(th), si = Math.sin(th); fx += L1 * co; fy += L1 * si; jc0 += -L1 * si; jc1 += L1 * co; jb0 += k * L1 * si; jb1 += -k * L1 * co; }
+      const det = jc0 * jb1 - jb0 * jc1; if (Math.abs(det) < 1e-6) break;
+      let dc = -(fx * jb1 - jb0 * fy) / det, db = -(jc0 * fy - fx * jc1) / det;
+      const m = Math.max(Math.abs(dc), Math.abs(db)); if (m > 0.25) { dc *= 0.25 / m; db *= 0.25 / m; }
+      c = Math.min(1.5, Math.max(-1.6, c + dc)); b = Math.min(1.3, Math.max(-0.2, b + db));
     }
-    return [0, 1, 2, 3].map((i) => a - i * b);
+    return [a0, c, c - b, c - 2 * b];
   }
   const _v = new THREE.Vector3();
   /** pose da bomba: rumo/posição já aplicados em pump; out: abertura das patolas; unfold 0..1; alvo do mangote (mundo) */

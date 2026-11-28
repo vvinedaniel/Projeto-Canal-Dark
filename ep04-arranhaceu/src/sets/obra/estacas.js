@@ -18,7 +18,8 @@ export async function create(ctx) {
   const { lin, ss, clamp01 } = St;
   const hx = HP.x, HZ = ZF;
   const rampY = (z) => (z <= Lo.RAMP.z0 ? 0 : z >= Lo.RAMP.z1 ? FLOOR : FLOOR * (z - Lo.RAMP.z0) / (Lo.RAMP.z1 - Lo.RAMP.z0));
-  const groundY = (x, z) => (Math.abs(x) < PIT.x1 && z > PIT.z0 && z <= ZF + 0.5 ? (x >= Lo.RAMP.x0 && x <= Lo.RAMP.x1 ? rampY(z) : FLOOR) : 0);
+  const RAMP_X0 = PIT.x1 - Lo.DWALL.t - 8, RAMP_X1 = PIT.x1 - Lo.DWALL.t;     // rampa do módulo escavação: junto à parede direita
+  const groundY = (x, z) => (Math.abs(x) < PIT.x1 && z > PIT.z0 && z <= ZF + 0.5 ? (x >= RAMP_X0 && x <= RAMP_X1 ? rampY(z) : FLOOR) : 0);
   const smooth = (k) => k * k * (3 - 2 * k);
 
   /* ================= materiais ================= */
@@ -189,7 +190,7 @@ export async function create(ctx) {
   // mangote de fluido (da central até a boca da camisa) com partículas
   const hp = shared.slurryHose;
   const hoseStart = hp ? (Array.isArray(hp) ? new THREE.Vector3(...hp) : hp.isVector3 ? hp.clone() : new THREE.Vector3(hp.x, hp.y ?? 0.6, hp.z)) : new THREE.Vector3(Lo.SITE.slurryPlant.x + 3, 0.6, Lo.SITE.slurryPlant.z + 4);
-  const hosePts = [hoseStart, new THREE.Vector3(-19.6, 0.4, ZF - 1.2), new THREE.Vector3(-18.6, -6, ZF - 0.9), new THREE.Vector3(-18.2, FLOOR + 0.18, ZF - 0.7),
+  const hosePts = [hoseStart, new THREE.Vector3(hoseStart.x - 0.4, 0.75, hoseStart.z + 3), new THREE.Vector3(-19.4, 0.75, ZF - 1.2), new THREE.Vector3(-18.6, -6, ZF - 0.9), new THREE.Vector3(-18.2, FLOOR + 0.18, ZF - 0.7),
     new THREE.Vector3(-4, FLOOR + 0.18, ZF - 0.55), new THREE.Vector3(hx - 1.6, FLOOR + 0.2, ZF - 0.5), new THREE.Vector3(hx - 0.95, CAS_TOP + 0.35, ZF - 0.3), new THREE.Vector3(hx - 0.55, CAS_TOP - 0.2, ZF - 0.25)];
   const hoseCurve = new THREE.CatmullRomCurve3(hosePts, false, 'catmullrom', 0.3);
   const hose = new THREE.Mesh(new THREE.TubeGeometry(hoseCurve, 160, 0.1, 8), Mt.rubber('#1d1f22')); hose.castShadow = true; hose.receiveShadow = true; scene.add(hose);
@@ -225,7 +226,7 @@ export async function create(ctx) {
   if (mods && !mods.split(',').includes('terreno')) standIn(ctx, P);
 
   /* ================= posições das máquinas ================= */
-  const RIG_HOME = { x: hx, z: ZF - rig.KZ }, RIG_WAIT = { x: hx, z: -3.0 }, RAMP_X = 12, RAMP_FOOT = Lo.RAMP.z1;
+  const RIG_HOME = { x: hx, z: ZF - rig.KZ }, RIG_WAIT = { x: hx, z: -3.0 }, RAMP_X = (RAMP_X0 + RAMP_X1) / 2, RAMP_FOOT = Lo.RAMP.z1;
   const rigAt = (p) => (p.z >= 0 ? { x: p.x, z: p.z - rig.KZ, yaw: 0 } : { x: p.x, z: p.z + rig.KZ, yaw: PI });
   const yawLerp = (a, b, k) => { let d = b - a; while (d > PI) d -= 2 * PI; while (d < -PI) d += 2 * PI; return a + d * k; };
   function machinePose(m, x, z, yaw, len) {   // altura e arfagem sobre o chão (rampa)
@@ -271,13 +272,15 @@ export async function create(ctx) {
     return { x, z, yaw, travelL: tl, travelR: tl, mast: 1, drill: null, spin: true };
   }
   function cranePose(S) {
-    const b = S.build, h = S.hero, ci = lin(31.9, 33.2, S.st);
+    const b = S.build, h = S.hero, ci = lin(33.0, 34.6, S.st);      // entra depois da perfuratriz (a rampa é uma só)
     if (ci <= 0 || b.rigOut >= 1) return null;
-    const home = Lo.SITE.crawler, top = { x: RAMP_X, z: Lo.RAMP.z0 - 9 }, foot = { x: RAMP_X, z: RAMP_FOOT - 1 };
+    const home = Lo.SITE.crawler, top = { x: RAMP_X, z: Lo.RAMP.z0 - 9 }, foot = { x: RAMP_X, z: RAMP_FOOT - 1 }, ctl = { x: 8.5, z: 1.0 };
     let x, z, yaw, travel;
-    const yd = Math.atan2(home.x - foot.x, home.z - foot.z);
-    if (ci < 0.6) { const k = smooth(ci / 0.6); x = top.x; z = top.z + (foot.z - top.z) * k; yaw = 0; travel = z - top.z; }
-    else { const k = smooth((ci - 0.6) / 0.4); x = foot.x + (home.x - foot.x) * k; z = foot.z + (home.z - foot.z) * k; yaw = yawLerp(0, yd, Math.min(1, k * 2.5)); travel = foot.z - top.z + k * Math.hypot(home.x - foot.x, home.z - foot.z); }
+    const bez = (u) => { const iu = 1 - u; return [iu * iu * foot.x + 2 * iu * u * ctl.x + u * u * home.x, iu * iu * foot.z + 2 * iu * u * ctl.z + u * u * home.z,
+      2 * iu * (ctl.x - foot.x) + 2 * u * (home.x - ctl.x), 2 * iu * (ctl.z - foot.z) + 2 * u * (home.z - ctl.z)]; };
+    const yd = (() => { const q = bez(1); return Math.atan2(q[2], q[3]); })();
+    if (ci < 0.55) { const k = smooth(ci / 0.55); x = top.x; z = top.z + (foot.z - top.z) * k; yaw = 0; travel = z - top.z; }
+    else { const k = smooth((ci - 0.55) / 0.45), q = bez(k); x = q[0]; z = q[1]; yaw = yawLerp(0, Math.atan2(q[2], q[3]), Math.min(1, k * 4)); travel = foot.z - top.z + k * 16; }
     if (b.rigOut > 0) { const o = b.rigOut; if (o < 0.4) { const k = smooth(o / 0.4); x = home.x + (foot.x - home.x) * k; z = home.z + (foot.z - home.z) * k; yaw = yawLerp(yd, Math.atan2(foot.x - home.x, foot.z - home.z), Math.min(1, k * 3)); }
       else { const k = smooth((o - 0.4) / 0.6); x = foot.x; z = foot.z + (top.z - foot.z) * k; yaw = PI; } travel = 60 + o * 50; }
     return { x, z, yaw, travel, moving: ci < 1 || b.rigOut > 0 };
@@ -427,16 +430,21 @@ export async function create(ctx) {
     const mixOn = arr > 0 && dep < 1;
     mixer.root.visible = mixOn;
     if (mixOn) {
-      const PARK = { x: hx + 2.45, z: ZF - 0.75 - 4.95 }, START = Lo.RAMP.z0 - 14;
-      let z = dep > 0 ? PARK.z + (START - PARK.z) * smooth(dep) : START + (PARK.z - START) * smooth(arr);
-      const yaw = PI, mp = machinePose(mixer, PARK.x, z, yaw, 6.4);
+      // desce a rampa de ré (x = MX) e faz a curva de ré até ficar com a traseira para o funil
+      const MX = RAMP_X1 - 1.4, A = [MX, 6.0], Cc = [MX, 14.15], C = [hx + 2.0 + 4.95, 14.15], START = Lo.RAMP.z0 - 14;
+      const s = dep > 0 ? 1 - smooth(dep) : smooth(arr), s0 = 0.62;     // s: 0 = no alto da rua de trás, 1 = estacionada
+      let x, z, yaw, dist;
+      if (s < s0) { const k = s / s0; x = MX; z = START + (A[1] - START) * k; yaw = PI; dist = z; }
+      else { const u = (s - s0) / (1 - s0), iu = 1 - u;
+        x = iu * iu * A[0] + 2 * iu * u * Cc[0] + u * u * C[0]; z = iu * iu * A[1] + 2 * iu * u * Cc[1] + u * u * C[1];
+        const tx = 2 * iu * (Cc[0] - A[0]) + 2 * u * (C[0] - Cc[0]), tz = 2 * iu * (Cc[1] - A[1]) + 2 * u * (C[1] - Cc[1]);
+        yaw = Math.atan2(-tx, -tz); dist = A[1] - START + u * 9; }
+      const mp = machinePose(mixer, x, z, yaw, 6.4);
       const parked = arr >= 1 && dep <= 0;
       const pouring = h.pour > 0 && h.pour < 1;
-      const tip = mixer.set({ x: mp.x, y: mp.y, z: mp.z, yaw, pitch: mp.pitch, dist: z, drum: pouring ? -t * 2.6 : t * 1.2,
-        chuteYaw: parked ? -1.32 : 0, chutePitch: parked ? 0.12 : -0.15, flow: pouring ? 1 : 0, streamDrop: 0.6 });
-      void tip;
+      mixer.set({ x: mp.x, y: mp.y, z: mp.z, yaw, pitch: mp.pitch, dist, drum: pouring ? -t * 2.6 : t * 1.2,
+        chuteYaw: parked ? Math.atan2(HZ - 14.15, 2.0) : 0, chutePitch: parked ? 0.12 : -0.15, flow: pouring ? 1 : 0, streamDrop: 0.6 });
     }
-
     // ---------- setas de carga ----------
     const ld = S.load, la = ld.a;
     loadG.visible = la > 0.01;

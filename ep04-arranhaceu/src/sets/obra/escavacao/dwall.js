@@ -222,9 +222,9 @@ export function makeDwall(ctx, K) {
       const lenTot = (FREE + BULB) * kk;
       if (kk <= 0) { hide(strandM, i); hide(bulbM, i); return; }
       const ls = Math.min(lenTot, FREE + BULB);
-      O.position.copy(a).addScaledVector(dir, ls / 2); O.quaternion.setFromUnitVectors(K.up, dir); O.scale.set(0.045, ls, 0.045); O.updateMatrix(); strandM.setMatrixAt(i, O.matrix);
+      O.position.copy(a).addScaledVector(dir, ls / 2); O.quaternion.setFromUnitVectors(K.up, dir); O.scale.set(0.06, ls, 0.06); O.updateMatrix(); strandM.setMatrixAt(i, O.matrix);
       const lb = Math.max(0, lenTot - FREE);
-      if (lb > 0.01) { O.position.copy(a).addScaledVector(dir, FREE + lb / 2); O.scale.set(0.2, lb, 0.2); O.updateMatrix(); bulbM.setMatrixAt(i, O.matrix); } else hide(bulbM, i);
+      if (lb > 0.01) { O.position.copy(a).addScaledVector(dir, FREE + lb / 2); O.scale.set(0.32, lb, 0.32); O.updateMatrix(); bulbM.setMatrixAt(i, O.matrix); } else hide(bulbM, i);
       O.quaternion.identity();
     });
     strandM.instanceMatrix.needsUpdate = true; bulbM.instanceMatrix.needsUpdate = true;
@@ -237,4 +237,4 @@ export function makeDwall(ctx, K) {
 function Mt_slurryClear(L, THREE) {
   return new THREE.MeshStandardMaterial({ color: '#5e5446', roughness: 0.22, metalness: 0.05, transparent: true, opacity: 0.78, depthWrite: false });
 }
-function Mt_grout(L, Mt) { return Mt.concrete('#9b968d', { color: 0.3 }); }
+function Mt_grout(L, Mt) { return Mt.concrete('#c9c3b6', { color: 0.3 }); }
