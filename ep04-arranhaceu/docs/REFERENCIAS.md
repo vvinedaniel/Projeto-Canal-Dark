@@ -20,3 +20,5 @@ Nenhum prédio real é reproduzido (Burj Khalifa, Senna Tower etc. aparecem nas 
 | 14 | Radier estaqueado de grande torre com camadas rotuladas | Rótulos de camadas e radier — **sem copiar o prédio nem números** |
 | 15 | Estacas de comprimentos diferentes sob o radier (mais longas no centro) | Estacas com comprimentos variados conforme a carga (didático, sem cotas reais) |
 | 16 | Esquema da estaca tipo kelly: perfuração com trado → gaiola → concretagem pelo funil | Movimento do kelly (sobe/desce/gira) e despejo do solo |
+| 17 | Torre com o terreno recortado numa "janela" circular mostrando radier e feixe de estacas com armaduras em azul luminoso | **Janela de raio-x** no chão para revelar a fundação (usaremos no gancho e no plano final); armaduras destacadas em linha luminosa |
+| 18 | Edifício em construção com andaimes/estrutura clara, grua amarela, céu azul limpo | Estrutura branca/concreto claro contra céu limpo; grua amarela; volumes laterais mais baixos (embasamento) |
