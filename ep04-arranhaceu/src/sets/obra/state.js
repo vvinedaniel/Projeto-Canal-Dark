@@ -154,5 +154,6 @@ export const SEALS = [
   { text: 'Representação didática', a: 66.9, b: 70.2 },
   { text: 'Movimento exagerado para visualização', a: 87.9, b: 94.9 },
   { text: 'Deslocamento exagerado para visualização', a: 95.6, b: 105.6 },
-  { text: 'Edifício e fundação fictícios', a: 106.2, b: 112.4 }
+  { text: 'Edifício e fundação fictícios', a: 106.2, b: 112.4 },
+  { text: 'Dimensões ilustrativas — não é um projeto estrutural', a: 113.2, b: 120.2 }
 ];
