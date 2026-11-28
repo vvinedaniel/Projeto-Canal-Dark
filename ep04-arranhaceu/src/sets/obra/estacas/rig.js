@@ -92,7 +92,7 @@ export function makeRig(L, Mt, P) {
     for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI; rg.add(L.box(0.14, 0.38, 0.1, steel, Math.cos(a) * 0.66, -0.1, Math.sin(a) * 0.66)); }
     ring.add(P.bake(rg)); }
   // barra kelly telescópica: 4 tubos com 3 chavetas cada
-  const kSteel = Mt.steel('#7a8088'), kSteel2 = Mt.steel('#8b9098'), kDark = Mt.paint('#2b2e33', { color: 0.1 }), bDark = Mt.paint('#2b2e33', { color: 0.1, m: { side: THREE.DoubleSide } }), bYel = Mt.paint('#d98d12'), bSteel = Mt.steel('#7a8088', { m: { side: THREE.DoubleSide } }), bTooth = Mt.steel('#c4c8cc');
+  const kSteel = Mt.steel('#7a8088'), kSteel2 = Mt.steel('#8b9098'), kDark = Mt.paint('#2b2e33', { color: 0.1 }), bDark = Mt.paint('#d0901c', { m: { side: THREE.DoubleSide } }), bYel = Mt.paint('#3a3d42'), bSteel = Mt.steel('#7a8088', { m: { side: THREE.DoubleSide } }), bTooth = Mt.steel('#c4c8cc');
   const clipMats = [kSteel, kSteel2, kDark, bDark, bYel, bSteel, bTooth];
   const LS = 9.2, KR = [0.3, 0.25, 0.2, 0.15], kelly = [];
   KR.forEach((r, i) => {

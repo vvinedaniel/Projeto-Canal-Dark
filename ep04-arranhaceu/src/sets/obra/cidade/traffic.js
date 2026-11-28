@@ -83,7 +83,7 @@ export function buildTraffic(ctx, K, P, streets) {
   // { r: rota, type, v (m/s), off (s), stop: [s_parada, duração] }
   // ciclo comum a todos (30 s) e mesma velocidade: veículos que dividem uma faixa nunca se sobrepõem (fases separadas)
   const CYC = 30, VV = 7.5;
-  const MOVING = [{ r: 'B', type: 'bus', v: 6.5, off: 2, stop: [76 + 7 - 6, 6] }];
+  const MOVING = [{ r: 'B', type: 'bus', v: 6.5, off: 2, stop: [83, 6] }];
   const TY = ['sedan', 'suv', 'sedan', 'truck', 'sedan', 'suv', 'sedan'];
   // tempo (mod CYC) em que cada rota passa por pontos de controle das faixas compartilhadas
   const sAtX = (r, x, z) => { let best = 1e9, bs = 0; for (let i = 0; i <= 400; i++) { const p = r.c.getPointAt(i / 400); const d = Math.hypot(p.x - x, p.z - z); if (d < best) { best = d; bs = i / 400 * r.len; } } return best < 1.5 ? bs : null; };

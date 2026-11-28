@@ -237,7 +237,15 @@ export function create(ctx) {
       const clear = b.clear;
       tuftMesh.visible = clear < 0.999;
       if (tuftMesh.visible) {
-        tufts.forEach((p, i) => { const k = 1 - clearK(p.x, p.nz, clear); M4.copy(TM(p.x, 0, p.z, 0, p.ry, 0, p.s * k + 1e-4)); tuftMesh.setMatrixAt(i, M4); });
+        // capim pisado nas áreas de trabalho (shared.groundPatches: {x, z, r, from, to} em tempo da história)
+        const P = (shared.groundPatches || []).map((g) => ({ ...g, a: ss(g.from, g.from + 0.5, st) * (1 - ss(g.to - 0.3, g.to, st)) })).filter((g) => g.a > 0.001);
+        tufts.forEach((p, i) => {
+          const k = 1 - clearK(p.x, p.nz, clear);
+          let tr = 0; for (const g of P) tr = Math.max(tr, g.a * ss(g.r + 0.8, g.r - 1.2, Math.hypot(p.x - g.x, p.z - g.z)));
+          const sh = p.s * k + 1e-4, hy = 1 - 0.8 * tr;          // pisado: bem mais baixo, aberto e tombado
+          M4.copy(TM(p.x, 0, p.z, 0.5 * tr * (p.nz - 0.5), p.ry, 0.5 * tr * (0.5 - p.nz), sh * (1 + 0.3 * tr), sh * hy, sh * (1 + 0.3 * tr)));
+          tuftMesh.setMatrixAt(i, M4);
+        });
         tuftMesh.instanceMatrix.needsUpdate = true;
       }
       const debrisOn = clear < 0.999;

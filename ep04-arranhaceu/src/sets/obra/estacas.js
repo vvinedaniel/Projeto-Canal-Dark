@@ -43,7 +43,7 @@ export async function create(ctx) {
   const mWet = Mt.wetConcrete('#8e8a82', { m: { side: THREE.DoubleSide } });
   const mConcB = Mt.concrete('#b7b2a7');
   const mSlurB = Mt.slurry(COL.slurry);
-  const mSlurCut = new THREE.MeshStandardMaterial({ color: '#7d6b4e', roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.68, depthWrite: false, side: THREE.DoubleSide });
+  const mSlurCut = new THREE.MeshStandardMaterial({ color: '#7d6b4e', roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
   const mSlurTop = L.waterize(Mt.slurry('#6f5f45', { m: { roughness: 0.18 } }), 0.6);
   const mCasing = clip(Mt.steel('#5d6168', { m: { side: THREE.DoubleSide } }));
   const mTremie = clip(Mt.steel('#9aa0a8'));
