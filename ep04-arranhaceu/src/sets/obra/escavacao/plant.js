@@ -97,7 +97,7 @@ export function makePlant(ctx, K) {
   }
   units.forEach((u) => L.shadows(u.root));
   // monte de areia retirado pelo desarenador
-  const sand = L.lathe([[0.001, 0.9], [0.5, 0.78], [1.1, 0.35], [1.4, 0]], ctx.Mt.soil('#c9a46c'), 16); sand.position.set(PX, 0, -1.9); root.add(sand);
+  const sand = L.lathe([[1.4, 0], [1.1, 0.35], [0.5, 0.78], [0.001, 0.9]], ctx.Mt.soil('#c9a46c'), 16); sand.position.set(PX, 0, -1.9); root.add(sand);
 
   /* ---------- mangotes ---------- */
   const hoseP = { x: -18.75, y: 0.32, z: -2.0 }, retP = { x: -18.75, y: 0.32, z: -0.8 };

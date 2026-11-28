@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 const posd = (m, x, y, z) => { m.position.set(x, y, z); return m; };
 import { RoundedBoxGeometry } from '../../../lib.js';
+import { mergeStatic } from './panels.js';
 
 /** operário simples (só se a cidade não fornecer shared.makeWorker) */
 export function fallbackWorker(Mt, o = {}) {
@@ -27,7 +28,7 @@ export function fallbackWorker(Mt, o = {}) {
 function worker(ctx, o) {
   const { shared, Mt } = ctx;
   if (shared.makeWorker) { try { const w = shared.makeWorker(o); if (w) return w; } catch (e) { /* usa o local */ } }
-  return fallbackWorker(Mt, o);
+  const w = fallbackWorker(Mt, o); mergeStatic(w); return w;
 }
 
 /** textura da mira: faixas em "E" alternadas (preto/vermelho sobre branco), sem algarismos */
@@ -120,6 +121,7 @@ export function buildSettle(ctx, sceneRoot, settleRoot) {
   mk.add(posd(new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.62, 3).rotateZ(-Math.PI / 2), mkM), -0.85, 0, 0.22));
   mk.add(posd(new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.12, 0.2), mkM), 0, 0, 0.26));
   ind.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  mergeStatic(ind, [mk, green, lim]); mergeStatic(scope); mergeStatic(bench);
 
   const sstep = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
   return {

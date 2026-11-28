@@ -54,7 +54,7 @@ export function buildEquipment(ctx, root, sceneRoot, M, st) {
   barIM.castShadow = false;
   // concreto fresco no topo do segmento recém-concretado
   const wetTop = L.mesh(new THREE.BoxGeometry(12.04, 0.05, 12.04), M.wet); lower.add(wetTop); wetTop.castShadow = false;
-  for (const o of [panels, deckL, deckU, postIM, clad, ribs, lowRail]) L.shadows(o);
+  for (const o of [panels, deckL, deckU, clad]) o.traverse((m) => (m.userData.cast = true));
 
   /* ================= lança de distribuição (no deck superior da fôrma) ================= */
   const boom = new THREE.Group(); upper.add(boom); boom.position.set(-7.3, 0.25, -3);
@@ -91,7 +91,7 @@ export function buildEquipment(ctx, root, sceneRoot, M, st) {
     for (const [x, s] of [[-3.0, 1], [-3.0, -1], [2.0, 1], [2.0, -1]]) { pS.bar([x, 0.9, s * 0.5], [x, 0.9, s * 1.7], 0.14); pS.bar([x, 0.9, s * 1.7], [x, 0.08, s * 1.7], 0.12); pS.box(0.4, 0.06, 0.4, x, 0.03, s * 1.7); }
     pS.bar([-3.4, 0.9, 0], [-4.6, 0.7, 0], 0.12);                                            // engate
     const meshes = [L.mesh(pB.geometry(), M.pumpPaint), L.mesh(pS.geometry(), M.steelDark), L.mesh(pR.geometry(), M.rubber), L.mesh(pC.geometry(), M.chrome)];
-    meshes.forEach((m) => { pump.add(m); L.shadows(m); });
+    meshes.forEach((m) => { pump.add(m); m.userData.cast = true; });
   }
   // tubulação: saída da bomba → ao longo do chão até o núcleo → sobe pela face oeste do núcleo
   const RX = -6.65, RZ = -3;
@@ -100,7 +100,7 @@ export function buildEquipment(ctx, root, sceneRoot, M, st) {
   for (let i = 0; i < path.length - 1; i++) pipeG.bar(path[i], path[i + 1], 0.25, true);
   for (let i = 1; i < path.length; i++) pipeG.add(new THREE.SphereGeometry(0.2, 10, 8), T(...path[i]));
   for (let i = 0; i < path.length - 1; i++) { const a = path[i], b = path[i + 1], n = Math.floor(Math.hypot(b[0] - a[0], b[2] - a[2]) / 3); for (let k = 1; k < n; k++) { const u = k / n; pipeG.box(0.3, 0.45, 0.3, a[0] + (b[0] - a[0]) * u, 0.22, a[2] + (b[2] - a[2]) * u); } }
-  const pipe = L.mesh(pipeG.geometry(), M.pipe); root.add(pipe); L.shadows(pipe);
+  const pipe = L.mesh(pipeG.geometry(), M.pipe); root.add(pipe);
   const riser = L.mesh(new THREE.CylinderGeometry(0.125, 0.125, 1, 10), M.pipe); riser.geometry.translate(0, 0.5, 0); riser.position.set(RX, 0.45, RZ); root.add(riser);
   const clampIM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.18, 0.4), M.steelDark, 48); clampIM.frustumCulled = false; root.add(clampIM);
 
@@ -122,7 +122,7 @@ export function buildEquipment(ctx, root, sceneRoot, M, st) {
     cb.bounds(0.36, 0.5, 0.2, 2.3, -0.4, 0.4);                                              // carro-guia na cremalheira
     cm.bounds(x0, x1, 0.12, 1.05, z0 - 0.01, z0 + 0.02); cm.bounds(x0, x1, 0.12, 1.05, z1 - 0.02, z1 + 0.01); cm.bounds(x1 - 0.02, x1 + 0.01, 0.12, 1.05, z0, z1);
     cm.bounds(x0 + 0.1, x1 - 0.1, h, h + 0.5, -0.5, 0.5);                                   // caixa do motor no teto
-    cage.add(L.mesh(cb.geometry(), M.hoistGrey), L.mesh(cm.geometry(), M.pumpPaint)); L.shadows(cage);
+    cage.add(L.mesh(cb.geometry(), M.hoistGrey), L.mesh(cm.geometry(), M.pumpPaint));
   }
   const hBase = L.mesh(new THREE.BoxGeometry(3.4, 1.1, 4.0), M.hoistGrey); hBase.position.set(1.2, 0.55, 0); hoist.add(hBase); L.shadows(hBase);
   // gradil da base (cerca)

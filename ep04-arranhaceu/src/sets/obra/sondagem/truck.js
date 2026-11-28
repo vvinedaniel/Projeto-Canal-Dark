@@ -51,19 +51,28 @@ export function makeTruck(ctx, K, M) {
   const tyre = new THREE.CylinderGeometry(0.5, 0.5, 0.34, 22); tyre.rotateX(PI / 2);
   const hub = new THREE.CylinderGeometry(0.25, 0.25, 0.36, 12); hub.rotateX(PI / 2);
   const nut = new THREE.CylinderGeometry(0.1, 0.1, 0.38, 6); nut.rotateX(PI / 2);
-  const wheels = [];
-  [[3.0, 1.03], [3.0, -1.03], [-2.6, 1.03], [-2.6, -1.03]].forEach(([x, z]) => {
-    const w = new THREE.Group(); w.position.set(x, 0.5, z);
-    w.add(L.mesh(tyre, M.rubber, 0, 0, 0), L.mesh(hub, M.rim, 0, 0, Math.sign(z) * 0.01), L.mesh(nut, M.dark, 0, 0, Math.sign(z) * 0.02));
-    if (x < 0) w.add(L.mesh(tyre, M.rubber, 0, 0, -Math.sign(z) * 0.36));
-    root.add(w); wheels.push(w);
-  });
+  // rodas: 3 InstancedMesh (pneus — 6 com o rodado duplo —, cubos, porcas) em vez de 14 malhas
+  const WP = [[3.0, 1.03], [3.0, -1.03], [-2.6, 1.03], [-2.6, -1.03]];
+  const iTy = new THREE.InstancedMesh(tyre, M.rubber, 6), iHub = new THREE.InstancedMesh(hub, M.rim, 4), iNut = new THREE.InstancedMesh(nut, M.dark, 4);
+  [iTy, iHub, iNut].forEach((m) => { m.castShadow = m.receiveShadow = true; root.add(m); });
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
+  function setWheels(a) {
+    q.setFromAxisAngle(Z, a); let t = 0;
+    WP.forEach(([x, z], i) => {
+      m4.compose(P.set(x, 0.5, z), q, one); iTy.setMatrixAt(t++, m4);
+      if (x < 0) { m4.compose(P.set(x, 0.5, z - Math.sign(z) * 0.36), q, one); iTy.setMatrixAt(t++, m4); }
+      m4.compose(P.set(x, 0.5, z + Math.sign(z) * 0.01), q, one); iHub.setMatrixAt(i, m4);
+      m4.compose(P.set(x, 0.5, z + Math.sign(z) * 0.02), q, one); iNut.setMatrixAt(i, m4);
+    });
+    [iTy, iHub, iNut].forEach((m) => { m.instanceMatrix.needsUpdate = true; });
+  }
+  setWheels(0);
   L.shadows(root);
   const R = 0.5;
   return {
     root, BED: { x0: BX0, x1: BX1, y: BY + 0.05, w: BW },
     /** carga removível: pontos (locais) onde ficam os feixes do tripé e o cabrestante antes de descarregar */
     slots: { tripod1: new THREE.Vector3(-1.6, BY + 0.25, 0.15), tripod2: new THREE.Vector3(-1.6, BY + 0.55, 0.15), winch: new THREE.Vector3(0.6, BY + 0.05, 0.6), boxes: new THREE.Vector3(-2.6, BY + 0.05, 0.3) },
-    set(dist) { wheels.forEach((w) => { w.rotation.z = -dist / R; }); }
+    set(dist) { setWheels(-dist / R); }
   };
 }

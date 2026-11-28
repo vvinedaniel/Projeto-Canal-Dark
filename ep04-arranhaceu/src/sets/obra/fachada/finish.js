@@ -15,8 +15,8 @@ export function buildFinish(ctx, settleRoot, sceneRoot, panels) {
   const rd = rng(909), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), Sc = new THREE.Vector3(), Eu = new THREE.Euler();
 
   /* ---------- vitrine do térreo (vidro acende com as luzes; sempre "acesa" quando S.build.lights > 0) ---------- */
-  const U = { uLights: { value: 0 }, uLitI: { value: 0.6 } };
-  const gm = litPatch(Mt.facadeGlass(shared, '#7d98a6', { metalness: 0.75, roughness: 0.05 }), U, 'lobby');
+  const U = { uLights: { value: 0 }, uLitI: { value: 0.32 } };
+  const gm = litPatch(Mt.facadeGlass(shared, '#7d98a6', { metalness: 0.85, roughness: 0.05, side: THREE.DoubleSide }), U, 'lobby');
   const NP = 10, PW = (2 * IN) / NP, gGeo = new THREE.PlaneGeometry(PW - 0.12, H1 - H0 - 0.12);
   const panes = []; const faceRot = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
   const at = (f, a) => (f === 0 ? [a, IN] : f === 1 ? [IN, -a] : f === 2 ? [-a, -IN] : [-IN, a]);

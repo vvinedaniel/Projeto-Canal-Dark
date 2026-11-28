@@ -29,8 +29,9 @@ export function makeTripod(ctx, K, M) {
   const pulley = new THREE.Group(); pulley.position.set(0, APEX.y + 0.44, 0); aFrame.add(pulley);
   {
     const wh = L.lathe([[0.04, -0.05], [0.2, -0.06], [0.22, -0.045], [0.17, 0], [0.22, 0.045], [0.2, 0.06], [0.04, 0.05]], M.pulley, 28);
-    wh.rotation.x = PI / 2; pulley.add(wh);
-    [0, 1, 2, 3].forEach((i) => { const s = L.box(0.03, 0.3, 0.02, M.dark, 0, 0, 0); s.rotation.z = i * PI / 4; pulley.add(s); });
+    const pg = new THREE.Group(); wh.rotation.x = PI / 2; pg.add(wh);
+    [0, 1, 2, 3].forEach((i) => { const s = L.box(0.03, 0.3, 0.02, M.pulley, 0, 0, 0.055); s.rotation.z = i * PI / 4; pg.add(s); });
+    pulley.add(K.bake(pg));
   }
   const RP = 0.17;
 
@@ -75,8 +76,8 @@ export function makeTripod(ctx, K, M) {
     winch.add(K.bake(g));
   }
   const drum = new THREE.Group(); drum.position.set(0.48, 0.55, 0); winch.add(drum);
-  { const d = L.lathe([[0.02, -0.22], [0.16, -0.22], [0.1, -0.15], [0.09, 0], [0.1, 0.15], [0.16, 0.22], [0.02, 0.22]], M.galv, 20); d.rotation.x = PI / 2; drum.add(d);
-    drum.add(L.box(0.02, 0.21, 0.36, M.dark, 0, 0, 0)); }
+  { const dg = new THREE.Group(); const d = L.lathe([[0.02, -0.22], [0.16, -0.22], [0.1, -0.15], [0.09, 0], [0.1, 0.15], [0.16, 0.22], [0.02, 0.22]], M.galv, 20); d.rotation.x = PI / 2; dg.add(d);
+    dg.add(L.box(0.02, 0.21, 0.36, M.galv, 0, 0, 0)); drum.add(K.bake(dg)); }
   winch.position.copy(WINCH); winch.rotation.y = 0.35;
 
   /* ---- corda (sisal): martelo → roldana → tambor → mão do operador ---- */

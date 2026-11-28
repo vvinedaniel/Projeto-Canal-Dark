@@ -33,7 +33,7 @@ export async function create(ctx) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGlowY, uGlowA; uniform vec3 uGlowC;')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 { float gf = smoothstep(uGlowY - 0.8, uGlowY + 0.2, vGW.y); float band = exp(-abs(vGW.y - uGlowY) * 1.6);
-  totalEmissiveRadiance += uGlowC * uGlowA * (gf * 1.6 + band * 3.0); }`);
+  totalEmissiveRadiance += uGlowC * uGlowA * (gf * 0.75 + band * 2.2); }`);
     };
     m.customProgramCacheKey = () => 'grain-glow-' + key;
     return m;
@@ -43,7 +43,7 @@ export async function create(ctx) {
   const mWet = Mt.wetConcrete('#8e8a82', { m: { side: THREE.DoubleSide } });
   const mConcB = Mt.concrete('#b7b2a7');
   const mSlurB = Mt.slurry(COL.slurry);
-  const mSlurCut = new THREE.MeshStandardMaterial({ color: '#7d6b4e', roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.58, depthWrite: false, side: THREE.DoubleSide });
+  const mSlurCut = new THREE.MeshStandardMaterial({ color: '#7d6b4e', roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.68, depthWrite: false, side: THREE.DoubleSide });
   const mSlurTop = L.waterize(Mt.slurry('#6f5f45', { m: { roughness: 0.18 } }), 0.6);
   const mCasing = clip(Mt.steel('#5d6168', { m: { side: THREE.DoubleSide } }));
   const mTremie = clip(Mt.steel('#9aa0a8'));
@@ -112,7 +112,7 @@ export async function create(ctx) {
   const halfSlur = (() => { const g1 = new THREE.PlaneGeometry(2 * R, 1); g1.translate(0, 0.5, 0); const g2 = new THREE.CircleGeometry(R, 20, 0, PI); g2.rotateX(-PI / 2); g2.translate(0, 1, 0); return L.BGU.mergeGeometries([g1.toNonIndexed(), g2.toNonIndexed()]); })();
   const holeWall = new THREE.LatheGeometry([new THREE.Vector2(R + 0.07, 0), new THREE.Vector2(R + 0.07, 1)], 20, PI / 2, PI);
   const barGeo = new THREE.CylinderGeometry(BAR_R, BAR_R, 1, 5, 1); barGeo.translate(0, 0.5, 0);
-  const hoopGeo = new THREE.TorusGeometry(RC + BAR_R, BAR_R * 0.8, 3, 14); hoopGeo.rotateX(PI / 2);
+  const hoopGeo = new THREE.TorusGeometry(RC + BAR_R, BAR_R * 0.8, 3, 10); hoopGeo.rotateX(PI / 2);
   const FRONT_CAGE_LEN = CAGE_TOP - (HP.tip + 0.15);
   const helixFront = P.helixGeo(RC + BAR_R * 1.4, FRONT_CAGE_LEN - 0.4, 0.45, BAR_R * 0.62, 3, 10); helixFront.translate(0, 0.2, 0);
   const IM = (geo, mat, n, parent = settle, cast = true) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = true; m.count = n; parent.add(m); return m; };
@@ -123,7 +123,7 @@ export async function create(ctx) {
   const imHole = holeMats.map((m) => IM(holeWall, m, 8, settle, false));
   const otherCages = others;                                       // 63 gaiolas no time-lapse
   const imBars = IM(barGeo, mRebar, otherCages.length * NB);
-  const HOOP_N = 26, imHoops = IM(hoopGeo, mRebar, backs.length * HOOP_N, settle, false);
+  const HOOP_N = 19, imHoops = IM(hoopGeo, mRebar, backs.length * HOOP_N, settle, false);
   const imHelix = IM(helixFront, mRebar, frontOthers.length, settle, false);
   const rubbleGeo = (() => { const gs = []; const rd = L.rng(5); for (let i = 0; i < 9; i++) { const g = new THREE.IcosahedronGeometry(0.12 + rd() * 0.1, 0); const a = rd() * 2 * PI, r = R + 0.15 + rd() * 0.5; g.translate(Math.cos(a) * r, 0.05, Math.sin(a) * r); gs.push(g); } return L.BGU.mergeGeometries(gs); })();
   const imRubble = IM(rubbleGeo, Mt.concrete('#c9c4b8'), 64, settle, false);
@@ -181,8 +181,8 @@ export async function create(ctx) {
   const mixer = makeMixer(L, Mt, P); scene.add(mixer.root);
   // pilha de solo retirado (torrões nas cores das camadas)
   const HEAP = new THREE.Vector3(hx - 4.5 * Math.sin(1.1), FLOOR, ZF - rig.KZ + 4.5 * Math.cos(1.1));
-  const NLUMP = NCYC + 1, lumpM = Mt.soil('#ffffff', { m: { vertexColors: false } });
-  const imLump = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), lumpM, NLUMP * 3); imLump.frustumCulled = false; imLump.castShadow = true; imLump.receiveShadow = true; scene.add(imLump);
+  const NLUMP = NCYC + 1, lumpM = Mt.soil('#ffffff', { m: { flatShading: true } });
+  const imLump = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), lumpM, NLUMP * 3); imLump.frustumCulled = false; imLump.castShadow = true; imLump.receiveShadow = true; scene.add(imLump);
   { const d0 = CAS_TOP - CAS_LEN; const c = new THREE.Color();
     for (let i = 0; i < NLUMP; i++) { const y = i === 0 ? (FLOOR + d0) / 2 : d0 + (HP.tip - d0) * ((i - 0.5) / NCYC); c.set(Lo.layerAt(y).color).multiplyScalar(0.9); for (let j = 0; j < 3; j++) imLump.setColorAt(i * 3 + j, c); }
     imLump.instanceColor.needsUpdate = true; }
@@ -321,7 +321,7 @@ export async function create(ctx) {
         if (s.conc !== null) setI(imConcB, ib, p.x, p.tip, p.z, s.conc - p.tip); else hideI(imConcB, ib);
         if (s.slur !== null && s.hole !== null) { const y0 = s.conc ?? s.hole; setI(imSlurB, ib, p.x, y0, p.z, Math.max(0.01, s.slur - y0)); } else hideI(imSlurB, ib);
         const len = CAGE_TOP - (p.tip + 0.15);
-        for (let j = 0; j < HOOP_N; j++) { const y = p.tip + 0.6 + j * 1.45; if (s.cage !== null && y < CAGE_TOP - 0.4) setI(imHoops, ihoop, p.x, y + s.cage, p.z); else hideI(imHoops, ihoop); ihoop++; }
+        for (let j = 0; j < HOOP_N; j++) { const y = p.tip + 0.6 + j * 1.95; if (s.cage !== null && y < CAGE_TOP - 0.4) setI(imHoops, ihoop, p.x, y + s.cage, p.z); else hideI(imHoops, ihoop); ihoop++; }
         void len; ib++;
       }
       const len = CAGE_TOP - (p.tip + 0.15);
@@ -397,7 +397,7 @@ export async function create(ctx) {
       if (!on) { imLump.setMatrixAt(i * 3 + j, ZERO); continue; }
       const a = i * 1.9 + j * 2.1, r = 0.2 + j * 0.45 + i * 0.12;
       _o.position.set(HEAP.x + Math.cos(a) * r, HEAP.y + 0.05 + 0.18 * (NLUMP - i) * 0.15, HEAP.z + Math.sin(a) * r * 0.8);
-      _o.rotation.set(a, a * 0.7, 0); _o.scale.set(0.75 * heapOut, (0.45 + 0.08 * i) * heapOut, 0.65 * heapOut); _o.updateMatrix(); imLump.setMatrixAt(i * 3 + j, _o.matrix);
+      _o.rotation.set(a * 0.3, a * 0.7, 0); _o.scale.set((0.95 - 0.1 * j) * heapOut, (0.3 + 0.05 * i) * heapOut, (0.8 - 0.1 * j) * heapOut); _o.updateMatrix(); imLump.setMatrixAt(i * 3 + j, _o.matrix);
     }
     imLump.instanceMatrix.needsUpdate = true;
     // mangote: abastece durante a perfuração, recolhe durante a concretagem
@@ -464,7 +464,9 @@ export async function create(ctx) {
   }
 
   /* ---------- gaiola herói: montagem deitada → içamento → descida ---------- */
-  const CAGE_T = new THREE.Vector3(-16, FLOOR, 11.0), CAGE_DIR = new THREE.Vector3(0, 0, -1);   // topo da gaiola deitada e direção até o pé
+  const CAGE_T = new THREE.Vector3(-5, FLOOR, 10), CAGE_F = new THREE.Vector3(-9, FLOOR, -19.1);   // topo e pé da gaiola deitada
+  const CAGE_H = new THREE.Vector3().subVectors(CAGE_T, CAGE_F).normalize();                        // direção horizontal pé → topo
+  const _Y = new THREE.Vector3(0, 1, 0), _ax = new THREE.Vector3(), _sw = new THREE.Euler();
   function cagePose(S, t) {
     const h = S.hero, st = S.st;
     const asm = lin(33.6, 37.6, st);
@@ -472,23 +474,21 @@ export async function create(ctx) {
     if (!hCage.visible) return;
     // montagem: barras (uma a uma) → espiral (enrolando) → roletes e alças
     const nb = Math.min(NB, Math.ceil(smooth(clamp01(asm / 0.35)) * NB));
-    hBars.geometry.setDrawRange(0, h.cageLift > 0 ? Infinity : (asm >= 0.35 ? Infinity : nb * perBar));
+    hBars.geometry.setDrawRange(0, asm >= 0.35 ? Infinity : nb * perBar);
     hHelix.visible = asm > 0.35; hHelix.geometry.setDrawRange(0, Math.floor(helixIdx * clamp01((asm - 0.35) / 0.5) / 3) * 3);
     hExtras.visible = asm > 0.85;
     void barVerts;
     const lift = h.cageLift, down = h.cageDown;
     const hook = craneHook(S, t);
-    if (lift <= 0) {   // deitada sobre calços, ao lado da parede esquerda
-      hCage.position.set(CAGE_T.x, FLOOR + 0.25 + RC, CAGE_T.z - cageLen); hCage.rotation.set(PI / 2, 0, 0);   // eixo y local → +z
+    if (lift < 0.6) {  // deitada sobre calços; no içamento o topo sobe sob o gancho e o pé arrasta
+      const a = smooth(clamp01(lift / 0.6)) * PI / 2, y0 = FLOOR + 0.25 + RC;
+      _ax.copy(CAGE_H).multiplyScalar(Math.cos(a)); _ax.y = Math.sin(a); _ax.normalize();
+      const foot = new THREE.Vector3(CAGE_T.x - CAGE_H.x * cageLen * Math.cos(a), y0, CAGE_T.z - CAGE_H.z * cageLen * Math.cos(a));
+      hCage.position.copy(foot); hCage.quaternion.setFromUnitVectors(_Y, _ax);
+      if (lift > 0) hCage.rotateY(0.04 * Math.sin(t * 2.3));
       return;
     }
-    if (lift < 0.6) {  // levanta o topo, o pé arrasta
-      const a = smooth(lift / 0.6) * PI / 2, sw = 0.03 * Math.sin(t * 2.3);
-      const top = new THREE.Vector3(CAGE_T.x, FLOOR + 0.25 + RC + cageLen * Math.sin(a), CAGE_T.z);
-      const foot = top.clone().add(new THREE.Vector3(0, -cageLen * Math.sin(a), -cageLen * Math.cos(a))); foot.y = Math.max(foot.y, FLOOR + RC);
-      hCage.position.copy(foot); hCage.rotation.set(PI / 2 - a + sw, 0, 0);
-      return;
-    }
+    if (down >= 1) { hCage.position.set(hx, HP.tip + 0.15, HZ); hCage.rotation.set(0, 0, 0); return; }
     // em pé, pendurada no gancho (balança um pouco)
     const sway = 0.012 * Math.sin(t * 1.7) * (1 - down), sway2 = 0.01 * Math.cos(t * 1.3) * (1 - down);
     const bot = hook ? hook.y - 2.6 - cageLen : FLOOR;
@@ -508,11 +508,11 @@ export async function create(ctx) {
     if (h.cageDown > 0) { const k = smooth(h.cageDown); const bot = FLOOR + 1.5 + ((HP.tip + 0.15) - (FLOOR + 1.5)) * k; return { x: hx, z: HZ, y: bot + cageLen + SLING, kind: 'cage' }; }
     if (h.cageLift > 0) {
       const lift = h.cageLift;
-      if (lift < 0.6) { const a = smooth(lift / 0.6) * PI / 2; return { x: CAGE_T.x, z: CAGE_T.z, y: FLOOR + 0.25 + RC + cageLen * Math.sin(a) + SLING, kind: 'cage' }; }
+      if (lift < 0.6) { const a = smooth(lift / 0.6) * PI / 2; return { x: CAGE_T.x, z: CAGE_T.z, y: FLOOR + 0.25 + RC + cageLen * Math.sin(a) + SLING + 0.3, kind: 'cage' }; }
       const k = smooth((lift - 0.6) / 0.4), c = Lo.SITE.crawler;
       const a0 = Math.atan2(CAGE_T.x - c.x, CAGE_T.z - c.z), a1 = Math.atan2(hx - c.x, HZ - c.z), r0 = Math.hypot(CAGE_T.x - c.x, CAGE_T.z - c.z), r1 = Math.hypot(hx - c.x, HZ - c.z);
       const a = a0 + (a1 - a0) * k, r = r0 + (r1 - r0) * k;
-      return { x: c.x + Math.sin(a) * r, z: c.z + Math.cos(a) * r, y: FLOOR + 1.5 + Math.sin(k * PI) * 0.8 + cageLen + SLING, kind: 'cage' };
+      return { x: c.x + Math.sin(a) * r, z: c.z + Math.cos(a) * r, y: FLOOR + 1.5 + Math.sin(k * PI) * 1.2 + cageLen + SLING, kind: 'cage' };
     }
     if (S.st >= 33.6 && S.st < 39) return { x: CAGE_T.x, z: CAGE_T.z, y: FLOOR + 9 + 0.5 * Math.sin(t * 0.7), kind: 'idle' };
     return null;
@@ -525,8 +525,10 @@ export async function create(ctx) {
     const arr = b.arras > 0 && b.arras < 1;
     if (asm) {
       const k = lin(33.6, 38.6, st);
-      set(workers[0], true, CAGE_T.x + 1.1, CAGE_T.z - cageLen * (0.2 + 0.6 * k), -PI / 2);
-      set(workers[1], true, CAGE_T.x - 1.2, CAGE_T.z - cageLen * (0.75 - 0.5 * k), PI / 2);
+      const nx = CAGE_H.z, nz = -CAGE_H.x, at = (u, side) => [CAGE_T.x - CAGE_H.x * cageLen * u + nx * side, CAGE_T.z - CAGE_H.z * cageLen * u + nz * side];
+      const w0 = at(0.15 + 0.6 * k, 1.15), w1 = at(0.8 - 0.55 * k, -1.2), ang = Math.atan2(nx, nz);
+      set(workers[0], true, w0[0], w0[1], ang + PI);
+      set(workers[1], true, w1[0], w1[1], ang);
     } else if (arr) {
       const j = Math.min(63, Math.floor(b.arras * 64 / 1.0)), pa = [HP, ...others][j], pb = [HP, ...others][Math.min(63, j + 7)];
       set(workers[0], true, pa.x + 1.0, (pa.front ? pa.z - 1.2 : pa.z + 0.9), pa.front ? -2.4 : -PI / 2);

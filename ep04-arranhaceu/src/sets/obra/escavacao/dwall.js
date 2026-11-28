@@ -65,7 +65,7 @@ export function makeDwall(ctx, K) {
     const h = Math.max(1e-4, y1 - y0), la = Math.max(1e-4, along1 - along0), th = off1 - off0;
     if (wall === 'B') { O.position.set((along0 + along1) / 2, (y0 + y1) / 2, ZI - (off0 + off1) / 2); O.scale.set(la, h, th); }
     else { const s = wall === 'L' ? -1 : 1; O.position.set(s * (XI + (off0 + off1) / 2), (y0 + y1) / 2, (along0 + along1) / 2); O.scale.set(th, h, la); }
-    O.rotation.set(0, 0, 0); O.updateMatrix(); im.setMatrixAt(k, O.matrix);
+    O.rotation.set(0, 0, 0); O.updateMatrix(); if (im && im.isInstancedMesh) im.setMatrixAt(k, O.matrix);
   }
   const hide = (im, k) => { O.position.set(0, -500, 0); O.scale.set(1e-4, 1e-4, 1e-4); O.updateMatrix(); im.setMatrixAt(k, O.matrix); };
 
@@ -235,6 +235,6 @@ export function makeDwall(ctx, K) {
 
 /** fluido estabilizante translúcido (só para a vala em corte do painel herói: vê-se a caçamba e a gaiola dentro) */
 function Mt_slurryClear(L, THREE) {
-  return new THREE.MeshStandardMaterial({ color: '#7a6448', roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.62, depthWrite: false });
+  return new THREE.MeshStandardMaterial({ color: '#5e5446', roughness: 0.22, metalness: 0.05, transparent: true, opacity: 0.78, depthWrite: false });
 }
 function Mt_grout(L, Mt) { return Mt.concrete('#9b968d', { color: 0.3 }); }

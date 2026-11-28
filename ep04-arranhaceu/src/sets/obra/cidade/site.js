@@ -123,28 +123,16 @@ export function buildSite(ctx, K, P) {
   const crewM = new THREE.Mesh(crewGeo, P.mat); crewM.castShadow = true; siteGroup.add(crewM);
 
   /* ---------- praça do acabamento ---------- */
-  const T = Lo.TOWER, fo = T.facadeOff + 0.6, tiles = [];
-  for (let x = LOT.x0; x < LOT.x1 - 0.01; x += 3) for (let z = LOT.z0; z < ZF - 0.01; z += 3) {
-    const xa = x, xb = Math.min(LOT.x1, x + 3), za = z, zb = Math.min(ZF, z + 3);
-    if (xb > T.x0 - fo && xa < T.x1 + fo && zb > T.z0 - fo && za < T.z1 + fo) {   // recorta em volta da torre
-      const parts = [[xa, Math.min(xb, T.x0 - fo)], [Math.max(xa, T.x1 + fo), xb]].filter(([a, b]) => b - a > 0.05).map(([a, b]) => [a, b, za, zb]);
-      [[za, Math.min(zb, T.z0 - fo)], [Math.max(za, T.z1 + fo), zb]].filter(([a, b]) => b - a > 0.05).forEach(([a, b]) => parts.push([Math.max(xa, T.x0 - fo), Math.min(xb, T.x1 + fo), a, b]));
-      parts.forEach((p) => tiles.push(p));
-    } else tiles.push([xa, xb, za, zb]);
-  }
-  tiles.forEach((p) => { p.d = Math.hypot((p[0] + p[1]) / 2, (p[2] + p[3]) / 2 - 0); });
-  tiles.sort((a, b) => b.d - a.d);
-  const plazaMat = Mt.concrete('#cfc6b6', { scale: 1.2, color: 0.3, streak: 0, pores: 0.3 });
-  const plazaIM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), plazaMat, tiles.length); plazaIM.receiveShadow = true; plazaIM.frustumCulled = false; root.add(plazaIM);
+  // o PISO do lote no acabamento é do terreno (anel externo); aqui só os objetos sobre ele
   // canteiros, bancos e balizadores (aparecem no fim do acabamento)
   const pz = new Merge(), plazaTrees = [];
   [[-22, -22], [22, -22], [-22, 6], [22, 6], [-22, -8], [22, -8]].forEach(([x, z]) => {
-    pz.add(G.box(3.2, 0.45, 3.2), '#bdb5a6', TM(x, 0.17 + 0.22, z)).add(G.box(2.9, 0.06, 2.9), '#4a3a2c', TM(x, 0.17 + 0.42, z));
+    pz.add(G.box(3.2, 0.6, 3.2), '#bdb5a6', TM(x, 0.3, z)).add(G.box(2.9, 0.06, 2.9), '#4a3a2c', TM(x, 0.5, z));
     plazaTrees.push({ x, z, s: 0.9 });
-    pz.add(G.box(2.2, 0.1, 0.55), '#9a6b3f', TM(x + (x < 0 ? 2.4 : -2.4), 0.17 + 0.45, z, 0, Math.PI / 2, 0)).add(G.box(0.5, 0.4, 0.4), '#8f897e', TM(x + (x < 0 ? 2.4 : -2.4), 0.17 + 0.2, z));
+    pz.add(G.box(2.2, 0.1, 0.55), '#9a6b3f', TM(x + (x < 0 ? 2.4 : -2.4), 0.62, z, 0, Math.PI / 2, 0)).add(G.box(0.5, 0.58, 0.4), '#8f897e', TM(x + (x < 0 ? 2.4 : -2.4), 0.29, z));
   });
-  for (let x = -26; x <= 26; x += 3.25) if (Math.abs(x) > 4) pz.add(G.cyl(0.11, 0.11, 0.85, 8), '#4a4f55', TM(x, 0.17 + 0.42, ZF - 1.0));
-  [-12, 12].forEach((x) => pz.add(G.box(8, 0.5, 1.4), '#5d7a3a', TM(x, 0.17 + 0.25, -18.5)));
+  for (let x = -26; x <= 26; x += 3.25) if (Math.abs(x) > 4) pz.add(G.cyl(0.11, 0.11, 1.0, 8), '#4a4f55', TM(x, 0.5, ZF - 1.0));
+  [-12, 12].forEach((x) => pz.add(G.box(8, 0.65, 1.4), '#5d7a3a', TM(x, 0.32, -18.5)));
   const plazaM = pz.mesh(M.wall); root.add(plazaM);
 
   /* ---------- estado ---------- */
@@ -178,10 +166,8 @@ export function buildSite(ctx, K, P) {
         m.visible = kin > 0.001 && kout < 0.999; m.position.set(p[0], p[1] + (1 - kin) * 5 + kout * 6, p[2]); });
       siteGroup.visible = clear > 0.85 && fin < 0.3;
       // praça
-      plazaIM.visible = fin > 0.2; plazaM.visible = fin > 0.75;
-      tiles.forEach((p, i) => { const k = L.clamp01((fin * 1.4 - 0.25 - 0.8 * i / tiles.length) * 6), h = 0.17;
-        plazaIM.setMatrixAt(i, k > 0 ? TM((p[0] + p[1]) / 2, h / 2 + 0.002, (p[2] + p[3]) / 2, 0, 0, 0, (p[1] - p[0] - 0.03) * k, h, (p[3] - p[2] - 0.03) * k) : HIDE); });
-      plazaIM.instanceMatrix.needsUpdate = true;
+      // (escondida sob a janela de raio-x do terreno: círculo de raio 29,5·S.window no centro do lote)
+      plazaM.visible = fin > 0.75 && S.window < 0.01;
       void building;
     }
   };

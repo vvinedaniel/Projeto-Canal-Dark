@@ -208,7 +208,7 @@ export function buildBuildings(ctx, K, specsExtra = []) {
   // luzes acesas (entardecer): quadros emissivos na frente do vidro
   const litIM = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), lits.length);
   const LC = [new THREE.Color('#ffc978'), new THREE.Color('#ffe0ad'), new THREE.Color('#fff2d8'), new THREE.Color('#d6e6ff')];
-  lits.forEach((l, i) => { litIM.setMatrixAt(i, l.m); litIM.setColorAt(i, LC[Math.min(3, Math.floor(l.c * 4))].clone().multiplyScalar(0.75 + 0.35 * ((i * 37) % 7) / 7)); });
+  lits.forEach((l, i) => { litIM.setMatrixAt(i, l.m); litIM.setColorAt(i, LC[Math.min(3, Math.floor(l.c * 4))].clone().multiplyScalar(1.3 + 0.6 * ((i * 37) % 7) / 7)); });
   litIM.castShadow = litIM.receiveShadow = false; litIM.renderOrder = 4; root.add(litIM);
   return {
     root, specs: SPECS, treeSpots, count: { windows: wins.length, lits: lits.length },

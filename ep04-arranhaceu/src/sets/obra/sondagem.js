@@ -55,6 +55,7 @@ export function create(ctx) {
   M.bar.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_INSTANCING_COLOR\ntotalEmissiveRadiance = vColor * 0.28;\n#endif'); };
 
   const root = new THREE.Group(); root.name = 'sondagem'; scene.add(root);
+  if (ctx.q?.has('debug')) window.__sond = { root, scene };
 
   /* ---------- terreno de teste (só quando o módulo terreno não está carregado) ---------- */
   const only = ctx.q?.get('mods');
@@ -144,7 +145,7 @@ export function create(ctx) {
   (ctx.shared.groundPatches ||= []).push({ id: 'sondagem', x: -19.5, z: 10.5, r: 7.5, from: 13.4, to: 29.0 }, { id: 'sond2', x: H2.x, z: H2.z - 1.5, r: 4, from: 21.4, to: 29.0 }, { id: 'sond3', x: H3.x, z: H3.z - 1.5, r: 4, from: 21.4, to: 29.0 });
   ctx.shared.sondagem = { hole: { x: HX, z: ZF, r: 0.35 }, depthOf, profileX0: prof.X0, profileLen: prof.LMAX };
 
-  const hide = () => { root.visible = false; prof.set(0, 1); bench.set({ show: false, nSamples: 0, cores: 0, marks: MARKS.map(() => ({ grow: 0, cap: 0 })) }); };
+  const hide = () => { root.visible = false; K.crowd.flush(scene); prof.set(0, 1); bench.set({ show: false, nSamples: 0, cores: 0, marks: MARKS.map(() => ({ grow: 0, cap: 0 })) }); };
 
   return {
     update(t, S, cam) {
@@ -289,6 +290,7 @@ export function create(ctx) {
 
       /* ---- perfil de resistência na face ---- */
       prof.set(D.profile, ss(0, 0.6, gone));
+      root.updateMatrixWorld(true); K.crowd.flush(scene);
       void cam;
     }
   };

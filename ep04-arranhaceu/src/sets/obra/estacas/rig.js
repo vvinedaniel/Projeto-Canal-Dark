@@ -88,8 +88,9 @@ export function makeRig(L, Mt, P) {
   hs.add(L.box(1.72, 0.08, 1.62, hazard, 0, 1.0, -0.2));
   head.add(P.bake(hs));
   const ring = new THREE.Group(); head.add(ring);
-  ring.add(L.cyl(0.62, 0.62, 0.35, steel, 0, -0.1, 0, 20));
-  for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI; ring.add(L.box(0.14, 0.38, 0.1, dark, Math.cos(a) * 0.6, -0.1, Math.sin(a) * 0.6)); }
+  { const rg = new THREE.Group(); rg.add(L.cyl(0.62, 0.62, 0.35, steel, 0, -0.1, 0, 20));
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI; rg.add(L.box(0.14, 0.38, 0.1, steel, Math.cos(a) * 0.66, -0.1, Math.sin(a) * 0.66)); }
+    ring.add(P.bake(rg)); }
   // barra kelly telescópica: 4 tubos com 3 chavetas cada
   const kSteel = Mt.steel('#7a8088'), kSteel2 = Mt.steel('#8b9098'), kDark = Mt.paint('#2b2e33', { color: 0.1 }), bDark = Mt.paint('#2b2e33', { color: 0.1, m: { side: THREE.DoubleSide } }), bYel = Mt.paint('#d98d12'), bSteel = Mt.steel('#7a8088', { m: { side: THREE.DoubleSide } }), bTooth = Mt.steel('#c4c8cc');
   const clipMats = [kSteel, kSteel2, kDark, bDark, bYel, bSteel, bTooth];

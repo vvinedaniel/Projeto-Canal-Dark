@@ -68,6 +68,25 @@ export function makeKit(ctx) {
     ms.forEach((m) => g.remove(m));
     const mm = new THREE.Mesh(L.BGU.mergeGeometries(geos), WVC); mm.castShadow = mm.receiveShadow = true; g.add(mm);
   }
+  /* todos os operários desenhados por InstancedMesh por tipo de segmento (≈ 7 draw calls para a equipe inteira) */
+  const crowd = {
+    types: new Map(), meshes: null,
+    add(k, m, color, root) { if (!this.types.has(k)) this.types.set(k, { geo: m.geometry, items: [] }); this.types.get(k).items.push({ m, color, root }); },
+    flush(parent) {
+      if (!this.meshes) {
+        this.meshes = [];
+        for (const [k, T] of this.types) { const im = new THREE.InstancedMesh(T.geo, WVC, T.items.length); im.castShadow = im.receiveShadow = true; im.frustumCulled = false;
+          if (k === 'helm') T.items.forEach((it, i) => im.setColorAt(i, it.color));
+          parent.add(im); this.meshes.push([im, T]); }
+      }
+      for (const [im, T] of this.meshes) {
+        let n = 0;
+        T.items.forEach((it, i) => { let v = true, o = it.root; while (o) { if (!o.visible) { v = false; break; } o = o.parent; } if (!v) return;
+          im.setMatrixAt(n, it.m.matrixWorld); if (it.color) im.setColorAt(n, it.color); n++; });
+        im.count = n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      }
+    }
+  };
   function limb(len, r0, r1, m) { const g = new THREE.CylinderGeometry(r1, r0, len, 8); g.translate(0, -len / 2, 0); return new THREE.Mesh(g, m); }
   function fallbackWorker(o = {}) {
     const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
@@ -80,8 +99,9 @@ export function makeKit(ctx) {
     // cabeça e capacete com aba
     body.add(L.cyl(0.06, 0.07, 0.1, WM.skin, 0, 1.55, 0, 10));
     const head = L.sph(0.12, WM.skin, 0, 1.68, 0); head.scale.set(0.9, 1.05, 0.95); body.add(head);
-    const hel = L.sph(0.135, helmet, 0, 1.73, 0); hel.scale.set(1, 0.72, 1.08); body.add(hel);
-    body.add(L.cyl(0.165, 0.165, 0.018, helmet, 0, 1.69, 0.03, 18));
+    const helG = new THREE.Group(); body.add(helG);
+    const hel = L.sph(0.135, WM.helmet, 0, 1.73, 0); hel.scale.set(1, 0.72, 1.08); helG.add(hel);
+    helG.add(L.cyl(0.165, 0.165, 0.018, WM.helmet, 0, 1.69, 0.03, 18));
     // pernas (pivô no quadril) e braços (pivô no ombro)
     const mkLeg = (x) => { const g = new THREE.Group(); g.position.set(x, 0.92, 0); const th = limb(0.44, 0.085, 0.07, WM.pants); g.add(th);
       const knee = new THREE.Group(); knee.position.y = -0.44; g.add(knee); knee.add(limb(0.4, 0.065, 0.055, WM.pants));
@@ -106,8 +126,9 @@ export function makeKit(ctx) {
         if (walk != null) { const s = Math.sin(walk * 3.2); legs[0].g.rotation.x += 0.45 * s; legs[1].g.rotation.x -= 0.45 * s; legs[0].knee.rotation.x = Math.max(0, -0.6 * s); legs[1].knee.rotation.x = Math.max(0, 0.6 * s); body.position.y += 0.03 * Math.abs(Math.cos(walk * 3.2)); }
       }
     };
-    [body, ...legs.flatMap((l) => [l.g, l.knee]), ...arms.flatMap((a) => [a.g, a.el]), ...(board ? [board] : [])].forEach(bakeOwn);
-    L.shadows(root);
+    const segs = [['body', body], ['helm', helG], ['thigh', legs[0].g], ['thigh', legs[1].g], ['shin', legs[0].knee], ['shin', legs[1].knee],
+      ['upper', arms[0].g], ['upper', arms[1].g], ['fore', arms[0].el], ['fore', arms[1].el], ...(board ? [['board', board]] : [])];
+    segs.forEach(([k, g]) => { bakeOwn(g); const m = g.children.find((c) => c.isMesh); m.visible = false; crowd.add(k, m, k === 'helm' ? new THREE.Color(o.helmet || '#f6f1e4') : null, root); });
     return api;
   }
   /** operário: usa shared.makeWorker (cidade) para quem fica parado; o de reserva tem pernas/braços articulados */
@@ -122,5 +143,5 @@ export function makeKit(ctx) {
     return fallbackWorker(o);
   }
 
-  return { bake, rodBetween, setSpan, halfCyl, worker, PI };
+  return { bake, rodBetween, setSpan, halfCyl, worker, crowd, PI };
 }

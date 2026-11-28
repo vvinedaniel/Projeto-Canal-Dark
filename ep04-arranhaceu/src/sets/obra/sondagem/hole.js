@@ -38,8 +38,8 @@ export function makeHole(ctx, K, M, HX) {
   // fundo do furo (meio disco) e lábios da face (faixa escura fina na borda do corte, dá leitura de "buraco")
   const botG = new THREE.CircleGeometry(R, 12, 0, PI); botG.rotateX(-PI / 2);
   const bottom = new THREE.Mesh(botG, M.holeBot); bottom.position.z = ZF; root.add(bottom);
-  const lipG = new THREE.BoxGeometry(0.025, 1, 0.03); lipG.translate(0, -0.5, 0);
-  const lips = [-1, 1].map((sx) => { const m = new THREE.Mesh(lipG, M.lip); m.position.set(sx * (R + 0.02), 0, ZF + 0.01); root.add(m); return m; });
+  const lipG = L.BGU.mergeGeometries([-1, 1].map((sx) => new THREE.BoxGeometry(0.025, 1, 0.03).translate(sx * (R + 0.02), -0.5, 0)));
+  const lips = [new THREE.Mesh(lipG, M.lip)]; lips[0].position.z = ZF + 0.01; root.add(lips[0]);
 
   /* ---- revestimento (tubo de aço no topo do furo), meia seção com as faces cortadas ---- */
   // revestimento: corpo de altura unitária (escala = até onde o furo chegou, máx. 4 m) + colar no topo

@@ -321,7 +321,7 @@ export function makeMachines(L, K, Mt) {
     const RW = 0.54;
     return {
       root, frame, bedLocal: new THREE.Vector3(-4.4 + 3.2, 1.38, 0),
-      set(dist, tilt = 0) { wheels.forEach((w) => { w.rotation.z = -dist / RW; }); frame.rotation.z = -tilt; }
+      set(dist, tilt = 0) { wheels.forEach((w) => { w.rotation.z = -dist / RW; }); frame.rotation.z = tilt; }
     };
   }
   return { excavator, dumpTruck, grabCrane, grab, hookTruck };

@@ -13,18 +13,17 @@ export function buildWorkFloor(ctx, root, M, st) {
 
   /* ---------- escoras (pontaletes metálicos com placa de base e forcado) ---------- */
   const shorePts = [];
-  for (let x = -14.25; x <= 14.3; x += 1.5) for (let z = -14.25; z <= 14.3; z += 1.5) if (!inCore(x, z, 0.8) && !nearCol(x, z, 10)) shorePts.push([x, z]);
-  const sg = new Merge(); sg.cyl(0.045, 0.045, 0.62, 0, 0.31, 0, 6); sg.cyl(0.032, 0.032, 0.4, 0, 0.8, 0, 6);
-  sg.box(0.16, 0.012, 0.16, 0, 0.006, 0); sg.box(0.14, 0.03, 0.22, 0, 0.985, 0);
-  const shores = new THREE.InstancedMesh(sg.geometry(), M.shore, shorePts.length * 3); shores.frustumCulled = false; root.add(shores);
+  for (let x = -13.95; x <= 14.3; x += 1.8) for (let z = -13.95; z <= 14.3; z += 1.8) if (!inCore(x, z, 0.8) && !nearCol(x, z, 10)) shorePts.push([x, z]);
+  const sg = new Merge(); sg.cyl(0.042, 0.042, 1, 0, 0.5, 0, 5); sg.box(0.14, 0.03, 0.22, 0, 0.985, 0);
+  const shores = new THREE.InstancedMesh(sg.geometry(), M.shore, shorePts.length * 2); shores.frustumCulled = false; root.add(shores);
   shores.castShadow = false; shores.receiveShadow = true;
   // torres de escoramento (contraventamento) em X entre algumas escoras: dá leitura de "andaime"
   /* ---------- vigas de madeira (primárias em x sobre as escoras, secundárias em z) ---------- */
   const beamList = [];
-  for (let z = -14.25; z <= 14.3; z += 1.5) { const segs = Math.abs(z) < 6.8 ? [[-14.9, -6.4], [6.4, 14.9]] : [[-14.9, 14.9]]; segs.forEach(([a, b]) => beamList.push([0, a, b, z, 0.16])); }
+  for (let z = -13.95; z <= 14.3; z += 1.8) { const segs = Math.abs(z) < 6.8 ? [[-14.9, -6.4], [6.4, 14.9]] : [[-14.9, 14.9]]; segs.forEach(([a, b]) => beamList.push([0, a, b, z, 0.16])); }
   for (let x = -14.6; x <= 14.7; x += 0.75) { const segs = Math.abs(x) < 6.5 ? [[-14.9, -6.4], [6.4, 14.9]] : [[-14.9, 14.9]]; segs.forEach(([a, b]) => beamList.push([1, a, b, x, 0.2])); }
   const beams = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.timber, beamList.length * 3); beams.frustumCulled = false; root.add(beams);
-  beams.castShadow = true; beams.receiveShadow = true;
+  beams.castShadow = false; beams.receiveShadow = true;
   /* ---------- compensado do assoalho (só no pavimento em obra), ordem em x ---------- */
   const panels = [];
   for (let x = -15 + 1.25; x < 15; x += 2.5) for (let z = -15 + 0.625; z < 15; z += 1.25) if (!inCore(x, z, 0.4)) panels.push([x, z]);
@@ -68,7 +67,7 @@ export function buildWorkFloor(ctx, root, M, st) {
   for (const y of [0.55, 1.1]) for (const s of [-1, 1]) { gr.box(30, 0.05, 0.05, 0, y, s * E); gr.box(0.05, 0.05, 30, s * E, y, 0); }
   for (const s of [-1, 1]) { gr.box(30, 0.15, 0.025, 0, 0.075, s * E); gr.box(0.025, 0.15, 30, s * E, 0.075, 0); }
   const rail = L.mesh(gr.geometry(), M.rail); root.add(rail); rail.castShadow = false;
-  const rail2 = new THREE.Mesh(rail.geometry, M.rail); root.add(rail2);
+  const rail2 = new THREE.Mesh(rail.geometry, M.rail); root.add(rail2); props.castShadow = false;
   const netG = new Merge(), NE = 15.08;
   netG.add(new THREE.PlaneGeometry(30.2, 1), T(0, 0.5, NE)); netG.add(new THREE.PlaneGeometry(30.2, 1), T(0, 0.5, -NE, 0, Math.PI));
   netG.add(new THREE.PlaneGeometry(30.2, 1), T(NE, 0.5, 0, 0, Math.PI / 2)); netG.add(new THREE.PlaneGeometry(30.2, 1), T(-NE, 0.5, 0, 0, -Math.PI / 2));
@@ -113,7 +112,7 @@ export function buildWorkFloor(ctx, root, M, st) {
       const work = kW <= 40;
       /* escoras: 3 níveis (em obra kW, e as duas lajes mais novas, ainda escoradas) */
       let n = 0;
-      for (const [lv, frac] of [[kW, pShore], [kS, 1], [kS - 1, 1]]) {
+      for (const [lv, frac] of [[kW, pShore], [kS, 1]]) {
         if (lv < 1 || lv > 40 || (lv === kW && !work)) continue;
         const y0 = LY(lv - 1), h = LY(lv) - SL - 0.03 - 0.2 - 0.16 - y0, m = Math.floor(shorePts.length * frac);
         for (let i = 0; i < m; i++) { const [x, z] = shorePts[i]; setI(shores, n++, x, y0, z, 1, h, 1); }
@@ -121,7 +120,7 @@ export function buildWorkFloor(ctx, root, M, st) {
       shores.count = n;
       /* vigas de madeira: primárias e secundárias em cada nível escorado */
       n = 0;
-      for (const [lv, frac] of [[kW, lin(0.08, 0.22, fr)], [kS, 1], [kS - 1, 1]]) {
+      for (const [lv, frac] of [[kW, lin(0.08, 0.22, fr)], [kS, 1]]) {
         if (lv < 1 || lv > 40 || (lv === kW && !work)) continue;
         const yd = LY(lv) - SL - 0.03, m = Math.floor(beamList.length * frac);
         for (let i = 0; i < m; i++) { const [dir, a, b, v, hh] = beamList[i]; const y = dir ? yd - 0.1 : yd - 0.2 - 0.08; dir ? setI(beams, n++, v, y, (a + b) / 2, 0.08, hh, b - a) : setI(beams, n++, (a + b) / 2, y, v, b - a, hh, 0.12); }

@@ -45,7 +45,7 @@ export function buildCrane(ctx, sceneRoot, M) {
   for (const s of [-1, 1]) { an.box(0.25, 0.25, 2.6, s * 1.3, 0, 0); an.box(2.6, 0.25, 0.25, 0, 0, s * 1.3); }
   an.bar([-1.3, 0, -1.3], [bx, 0, -4.5], 0.28); an.bar([-1.3, 0, 1.3], [bx, 0, 3.5], 0.28); an.bar([-1.3, 0, 1.3], [bx, 0, -4.5], 0.2);
   an.box(0.6, 0.8, 0.8, bx, 0, -4.5); an.box(0.6, 0.8, 0.8, bx, 0, 3.5);
-  const ties = new THREE.InstancedMesh(an.geometry(), M.yellowDark, 6); ties.frustumCulled = false; crane.add(ties); ties.castShadow = true;
+  const ties = new THREE.InstancedMesh(an.geometry(), M.yellowDark, 6); ties.frustumCulled = false; crane.add(ties); ties.castShadow = false;
 
   /* ---------- topo giratório ---------- */
   const top = new THREE.Group(); crane.add(top);
@@ -106,13 +106,13 @@ export function buildCrane(ctx, sceneRoot, M) {
   const hk = new Merge(); hk.bounds(-0.45, 0.45, -0.1, 0.9, -0.22, 0.22); for (const s of [-1, 1]) hk.cyl(0.32, 0.32, 0.12, 0, 0.62, s * 0.26, 14, Math.PI / 2, 0, 0);
   const hkS = new Merge(); hkS.cyl(0.07, 0.07, 0.5, 0, -0.32, 0, 8); hkS.add(new THREE.TorusGeometry(0.28, 0.07, 6, 14, Math.PI * 1.4), T(0, -0.8, 0, 0, 0, Math.PI * 0.8));
   hook.add(L.mesh(hk.geometry(), M.yellow), L.mesh(hkS.geometry(), M.red));
-  for (const o of [baseC, baseS, tcage, topY, topS, jib, cjM, cwM, pend, hook]) L.shadows(o);
+  for (const o of [baseC, tcage, topY, jib, cjM, cwM]) o.userData.cast = true;
   cable.castShadow = cable2.castShadow = runCable.castShadow = false;
 
   /* ---------- cargas (com lingas até o gancho, que fica em y = 0 do grupo) ---------- */
   const loads = new THREE.Group(); hook.add(loads);
   const sling = (m, pts, h) => pts.forEach((p) => m.bar([0, -1.0, 0], [p[0], -1.0 - h, p[1]], 0.035, true));
-  const mkLoad = (parts) => { const g = new THREE.Group(); parts.forEach(([geo, mat]) => { const o = L.mesh(geo, mat); L.shadows(o); g.add(o); }); g.visible = false; loads.add(g); return g; };
+  const mkLoad = (parts) => { const g = new THREE.Group(); parts.forEach(([geo, mat]) => { const o = L.mesh(geo, mat); o.castShadow = false; g.add(o); }); g.visible = false; loads.add(g); return g; };
   // 0: feixe de vergalhões (12 m, 2 amarras)
   const lr = new Merge(), ls0 = new Merge();
   for (let i = 0; i < 18; i++) { const zz = ((i % 6) - 2.5) * 0.06, yy = Math.floor(i / 6) * 0.06; lr.cyl(0.022, 0.022, 9, 0, -3.2 - yy, zz, 5, 0, 0, Math.PI / 2); }
@@ -145,7 +145,7 @@ export function buildCrane(ctx, sceneRoot, M) {
   for (let i = 0; i < 30; i++) ydr.cyl(0.022, 0.022, 9, 26, 0.2 + Math.floor(i / 10) * 0.05, 9 + (i % 10) * 0.06, 5, 0, 0, Math.PI / 2);
   for (let i = 0; i < 12; i++) ydw.bounds(24.5, 27, 0.15 + i * 0.05, 0.18 + i * 0.05, 12.3, 13.6);
   yd.bounds(28, 29.6, 0, 1.0, 9, 13.5);
-  for (const m of [[ydw.geometry(), M.ply], [ydr.geometry(), M.rebar], [yd.geometry(), M.steelDark]]) { const o = L.mesh(m[0], m[1]); L.shadows(o); yard.add(o); }
+  for (const m of [[ydw.geometry(), M.ply], [ydr.geometry(), M.rebar], [yd.geometry(), M.steelDark]]) { const o = L.mesh(m[0], m[1]); o.castShadow = false; yard.add(o); }
 
   const PICK = [26 - CR.x, 11 - CR.z];                       // ponto de pega (pátio), local da grua
   const TGT = [[8, -10], [6, 9], [-10, 9], [10, 2], [-9, -9]];

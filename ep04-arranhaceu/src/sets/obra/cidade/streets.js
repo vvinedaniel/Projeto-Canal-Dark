@@ -175,8 +175,8 @@ export function buildStreets(ctx, K) {
     root, treePos, lampPos, sidewalks, HA, HW,
     update(t, S) {
       const li = S.build.lights;
-      lensMat.emissiveIntensity = 0.2 + 3.2 * li;
-      pools.visible = li > 0.01; pools.material.opacity = 0.55 * li;
+      lensMat.emissiveIntensity = 0.2 + 6 * li;
+      pools.visible = li > 0.01; pools.material.opacity = 0.9 * li;
       heads.forEach((h, i) => { const ph = sig(t, h.axis); for (let k = 0; k < 3; k++) { const c = 2 - k; lenses.setColorAt(i * 3 + k, _col.copy(LC[c]).multiplyScalar(ph === c ? 1.6 : 0.12)); } });
       lenses.instanceColor.needsUpdate = true;
       const f = S.build.finish;

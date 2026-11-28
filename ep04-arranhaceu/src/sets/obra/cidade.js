@@ -26,8 +26,8 @@ export function create(ctx) {
   /* ---------- árvores (rua, quadras e praça do acabamento): tronco + copa instanciados ---------- */
   const trees = [...streets.treePos.map((p) => ({ ...p, kind: p.lot ? 'lot' : 'street' })), ...blds.treeSpots.map((p) => ({ ...p, kind: 'street' })), ...site.plazaTrees.map((p) => ({ ...p, kind: 'plaza' }))];
   const canopy = new K.Merge(), rdc = L.rng(9);
-  [[0, 0, 0, 1.6], [0.9, -0.4, 0.3, 1.15], [-0.8, -0.3, -0.5, 1.2], [0.2, 0.7, -0.6, 1.0], [-0.3, -0.2, 0.9, 1.05]].forEach(([x, y, z, r]) => canopy.add(K.G.ico(r, 1), '#ffffff', K.TM(x, 5.2 + y, z, rdc(), rdc(), 0, 1, 0.85, 1)));
-  const trunkG = new K.Merge().add(K.G.cyl(0.11, 0.17, 4.6, 7), '#ffffff', K.TM(0, 2.3, 0)).add(K.G.cyl(0.06, 0.08, 1.6, 5), '#ffffff', K.TM(0.4, 4.4, 0, 0, 0, -0.6)).add(K.G.cyl(0.06, 0.08, 1.5, 5), '#ffffff', K.TM(-0.35, 4.3, 0.2, 0.3, 0, 0.6)).geometry();
+  [[0, 0, 0, 1.6], [0.9, -0.4, 0.3, 1.15], [-0.8, -0.3, -0.5, 1.2], [0.2, 0.7, -0.6, 1.0], [-0.3, -0.2, 0.9, 1.05]].forEach(([x, y, z, r]) => canopy.add(K.G.ico(r, 1), '#ffffff', K.TM(x * 1.1, 4.5 + y, z * 1.1, rdc(), rdc(), 0, 1, 0.8, 1)));
+  const trunkG = new K.Merge().add(K.G.cyl(0.11, 0.17, 3.8, 7), '#ffffff', K.TM(0, 1.9, 0)).add(K.G.cyl(0.06, 0.08, 1.6, 5), '#ffffff', K.TM(0.4, 3.7, 0, 0, 0, -0.6)).add(K.G.cyl(0.06, 0.08, 1.5, 5), '#ffffff', K.TM(-0.35, 3.6, 0.2, 0.3, 0, 0.6)).geometry();
   const trunkIM = new THREE.InstancedMesh(trunkG, ctx.Mt.wood('#ffffff', { m: { vertexColors: true } }), trees.length);
   const leafIM = new THREE.InstancedMesh(canopy.geometry(), ctx.Mt.grass('#ffffff', { m: { vertexColors: true, roughness: 0.9 }, scale: 1.2, bump: 0.9 }), trees.length);
   const TC = ['#4f7d38', '#5f8a3a', '#3f6b2f', '#6d8f3e', '#557a34'], col = new THREE.Color();
@@ -36,12 +36,14 @@ export function create(ctx) {
   [trunkIM, leafIM].forEach((m) => { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; root.add(m); });
   const plazaIdx = trees.map((p, i) => (p.kind === 'plaza' ? i : -1)).filter((i) => i >= 0);
 
+  // estatística (teste isolado: ?mods=...): triângulos e malhas do módulo
+  if (ctx.q && ctx.q.has('mods')) { let tri = 0, dc = 0; root.traverse((o) => { if (!o.isMesh) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; tri += n * (o.isInstancedMesh ? o.count : 1); dc++; }); console.log('[cidade] malhas', dc, 'triângulos', Math.round(tri), 'janelas', blds.count.windows); }
   return {
     update(t, S, cam) {
       streets.update(t, S); blds.update(t, S); site.update(t, S, cam); traffic.update(t, S, cam); demo.update(t, S, cam);
       // árvores da praça: plantadas no acabamento (crescem de muda)
       const f = S.build.finish;
-      plazaIdx.forEach((i, k) => { const g = L.clamp01((f - 0.35 - 0.4 * k / plazaIdx.length) * 5); const m = treeM(trees[i], g > 0 ? 0.35 + 0.65 * g : 0); trunkIM.setMatrixAt(i, m); leafIM.setMatrixAt(i, m); });
+      plazaIdx.forEach((i, k) => { const g = S.window > 0.01 ? 0 : L.clamp01((f - 0.35 - 0.4 * k / plazaIdx.length) * 5); const m = treeM(trees[i], g > 0 ? 0.35 + 0.65 * g : 0); trunkIM.setMatrixAt(i, m); leafIM.setMatrixAt(i, m); });
       if (plazaIdx.length) { trunkIM.instanceMatrix.needsUpdate = true; leafIM.instanceMatrix.needsUpdate = true; }
     }
   };

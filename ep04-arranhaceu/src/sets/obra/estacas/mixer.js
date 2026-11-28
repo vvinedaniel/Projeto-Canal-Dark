@@ -28,21 +28,21 @@ export function makeMixer(L, Mt, P) {
   // rodas (giram)
   const tyre = new THREE.CylinderGeometry(0.52, 0.52, 0.36, 20); tyre.rotateZ(PI / 2);
   const hub = new THREE.CylinderGeometry(0.25, 0.25, 0.38, 10); hub.rotateZ(PI / 2);
-  const wheels = [];
-  [[3.0, 1], [1.7, 1], [-2.5, 2], [-3.8, 2]].forEach(([z, dual]) => [-1, 1].forEach((sx) => {
-    const w = new THREE.Group(); w.position.set(sx * 1.02, 0.52, z);
-    w.add(L.mesh(tyre, rubber, 0, 0, 0), L.mesh(hub, steel, sx * 0.01, 0, 0));
-    if (dual === 2) w.add(L.mesh(tyre, rubber, -sx * 0.38, 0, 0));
-    root.add(w); wheels.push(w);
-  }));
+  const wheels = [];   // rodas instanciadas: 1 chamada para os pneus, 1 para os cubos
+  [[3.0, 1], [1.7, 1], [-2.5, 2], [-3.8, 2]].forEach(([z, dual]) => [-1, 1].forEach((sx) => { wheels.push([sx * 1.02, z]); if (dual === 2) wheels.push([sx * (1.02 - 0.38), z]); }));
+  const imTyre = new THREE.InstancedMesh(tyre, rubber, wheels.length), imHub = new THREE.InstancedMesh(hub, steel, wheels.length);
+  [imTyre, imHub].forEach((m) => { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; root.add(m); });
+  const _w = new THREE.Object3D();
   // tambor (gira em torno do próprio eixo inclinado)
   const drumPiv = new THREE.Group(); drumPiv.position.set(0, 2.55, -1.4); drumPiv.rotation.x = 0.2; root.add(drumPiv);
   const drum = new THREE.Group(); drumPiv.add(drum);
-  const prof = [[0.35, -3.05], [0.9, -2.5], [1.22, -1.4], [1.25, 0.3], [1.05, 1.6], [0.55, 2.55], [0.3, 2.75]];
-  const dg = L.lathe(prof, orange, 30); dg.rotation.x = -PI / 2; drum.add(dg);
-  for (let i = 0; i < 3; i++) { const b = L.torus(1.22 - (i === 2 ? 0.1 : 0), 0.035, white, 0, 0, -1.0 + i * 0.9); drum.add(b); }
-  for (let i = 0; i < 5; i++) { const a = i / 5 * 2 * PI; const fin = L.box(0.08, 0.06, 2.4, white, Math.cos(a) * 1.22, Math.sin(a) * 1.22, -0.3); fin.rotation.z = a; drum.add(fin); }
-  drum.add(L.torus(0.42, 0.06, dark, 0, 0, 2.5));
+  { const dgp = new THREE.Group();
+    const prof = [[0.35, -3.05], [0.9, -2.5], [1.22, -1.4], [1.25, 0.3], [1.05, 1.6], [0.55, 2.55], [0.3, 2.75]];
+    const dg = L.lathe(prof, orange, 30); dg.rotation.x = -PI / 2; dgp.add(dg);
+    for (let i = 0; i < 3; i++) dgp.add(L.torus(1.22 - (i === 2 ? 0.1 : 0), 0.035, white, 0, 0, -1.0 + i * 0.9));
+    for (let i = 0; i < 5; i++) { const a = i / 5 * 2 * PI; const fin = L.box(0.08, 0.06, 2.4, white, Math.cos(a) * 1.22, Math.sin(a) * 1.22, -0.3); fin.rotation.z = a; dgp.add(fin); }
+    dgp.add(L.torus(0.42, 0.06, dark, 0, 0, 2.5));
+    drum.add(P.bake(dgp)); }
   // bica (calha) — gira para o lado
   const chute = new THREE.Group(); chute.position.set(0, 2.85, -4.95); root.add(chute);
   const cg = new THREE.Group();
@@ -56,7 +56,8 @@ export function makeMixer(L, Mt, P) {
   /** o: { x, y, z, yaw, pitch, dist (rodas), drum (rad), chuteYaw, chutePitch, flow (0..1), streamDrop (m) } */
   function set(o) {
     root.position.set(o.x, o.y, o.z); root.rotation.set(o.pitch ?? 0, o.yaw ?? 0, 0, 'YXZ');
-    wheels.forEach((w) => (w.rotation.x = (o.dist ?? 0) / 0.52));
+    wheels.forEach(([x, z], i) => { _w.position.set(x, 0.52, z); _w.rotation.set((o.dist ?? 0) / 0.52, 0, 0); _w.updateMatrix(); imTyre.setMatrixAt(i, _w.matrix); _w.position.x += Math.sign(x) * 0.01; _w.updateMatrix(); imHub.setMatrixAt(i, _w.matrix); });
+    imTyre.instanceMatrix.needsUpdate = imHub.instanceMatrix.needsUpdate = true;
     drum.rotation.z = o.drum ?? 0;
     chute.rotation.set(o.chutePitch ?? 0.45, PI + (o.chuteYaw ?? 0), 0, 'YXZ');
     const f = o.flow ?? 0; chuteC.visible = f > 0.02;

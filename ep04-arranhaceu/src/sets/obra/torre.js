@@ -50,6 +50,8 @@ export function create(ctx) {
   (shared.envHide ||= []).push(root, site);
   shared.tower = { coreY: st.coreY, colAt: st.colAt, colPts: st.colPts };
 
+  // sombras só das peças grandes (estrutura, fôrma trepante, grua, bomba): o resto não projeta (custo do passe de sombra)
+  [root, site].forEach((g) => g.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) o.castShadow = !!o.userData.cast || o.geometry.attributes.position.count > 1500; }));
   const ims = []; [root, site].forEach((g) => g.traverse((o) => { if (o.isInstancedMesh) ims.push(o); }));
 
   return {

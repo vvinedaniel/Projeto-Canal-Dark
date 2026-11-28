@@ -15,6 +15,20 @@ export function boxFaces(w, h, d, x, y, z, keep) {
   return o;
 }
 const merge = (list) => BGU.mergeGeometries(list, false);
+/** junta as malhas estáticas de um grupo por material (menos draw calls); 'keep' = objetos animados que ficam soltos */
+export function mergeStatic(group, keep = []) {
+  const skip = new Set(); keep.forEach((k) => k.traverse((o) => skip.add(o)));
+  group.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(group.matrixWorld).invert(), by = new Map(), dead = [];
+  group.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || skip.has(o) || Array.isArray(o.material)) return;
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(g); dead.push(o);
+  });
+  for (const o of dead) o.parent.remove(o);
+  for (const [m, gs] of by) { const k = new THREE.Mesh(BGU.mergeGeometries(gs, false), m); k.castShadow = true; k.receiveShadow = true; group.add(k); }
+}
 
 /** vidro com janelas acesas: atributo por instância aLit = (limiar, fria?) e uniforme uLights (0..1) */
 export function litPatch(m, U, key) {
@@ -136,6 +150,7 @@ export function buildPanels(ctx, root) {
     rack.add(r1, r2, new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 1.8), dark));
     for (let s = 0; s < 3; s++) { const m = new THREE.Mesh(new THREE.BoxGeometry(MW - 0.1, MH * 0.98, 0.16), s % 2 ? spandM : plainGlass()); m.position.set(0, MH * 0.49 + 0.05, -0.5 + s * 0.3); m.rotation.x = 0.08; rack.add(m); }
     rack.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    mergeStatic(g, [cable, spreader, trolley, mod]);
     return { g, cable, spreader, mod, trolley };
   }
   const cranes = [{ face: 0, a: -1.53 * 3.5 }, { face: 1, a: 1.53 * 4.5 }].map((c) => ({ ...c, ...miniCrane() }));
