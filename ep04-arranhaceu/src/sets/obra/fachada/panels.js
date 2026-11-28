@@ -111,7 +111,8 @@ export function buildPanels(ctx, root) {
 
   /* ---------- minigruas de instalação (frente e lateral direita) + rack de módulos no andar de cima ---------- */
   const yel = Mt.paint('#f0b323'), dark = Mt.steel('#3b4046'), cableM = Mt.steel('#2a2d31', { m: { roughness: 0.5 } });
-  const modG = merge([glassG.clone().deleteAttribute('aLit') && new THREE.PlaneGeometry(GW, GH).translate(0, SPAN + GH / 2, 0.005)]);
+  const modG = new THREE.PlaneGeometry(GW, GH).translate(0, SPAN + GH / 2, 0.005);
+  const plainGlass = () => { const m = Mt.facadeGlass(shared, '#6a8a9c'); return m; };
   function miniCrane() {
     const g = new THREE.Group();
     const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
@@ -121,22 +122,21 @@ export function buildPanels(ctx, root) {
     const jib = add(new THREE.BoxGeometry(0.16, 0.2, 3.0), yel, 0, 2.85, 0.4);                 // lança projetando para fora
     add(new THREE.BoxGeometry(0.05, 0.05, 2.2), yel, 0, 2.55, 0.2).rotation.x = -0.32;          // escora diagonal
     add(new THREE.CylinderGeometry(0.16, 0.16, 0.4, 12).rotateZ(Math.PI / 2), dark, 0, 0.62, -0.75); // guincho
-    add(new THREE.BoxGeometry(0.22, 0.18, 0.26), dark, 0, 2.68, 1.75);                          // carro/roldana na ponta
+    const trolley = add(new THREE.BoxGeometry(0.22, 0.18, 0.26), dark, 0, 2.68, 1.75);         // carro com roldana
     void jib;
     const cable = add(new THREE.CylinderGeometry(0.018, 0.018, 1, 5).translate(0, -0.5, 0), cableM, 0, 2.6, 1.75); cable.castShadow = false;
     const spreader = add(new THREE.BoxGeometry(1.5, 0.08, 0.1), dark, 0, 0, 0);                // balancim
     const mod = new THREE.Group(); g.add(mod);
-    const mg = new THREE.Mesh(modG, glassM.clone()); mg.material.onBeforeCompile = () => {}; mg.material.customProgramCacheKey = () => 'modg';
-    (shared.envMats ||= []).push(mg.material);
+    const mg = new THREE.Mesh(modG, plainGlass());
     mod.add(mg, new THREE.Mesh(spandG, spandM), new THREE.Mesh(frameG, frameM)); mod.traverse((o) => { o.castShadow = true; });
     // rack em "A" com três módulos à espera, no andar de cima
     const rack = new THREE.Group(); g.add(rack); rack.position.set(2.6, 0, -2.2);
     const r1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.0, 1.6), dark); r1.position.set(-0.85, 1.0, 0); r1.rotation.z = 0.12;
     const r2 = r1.clone(); r2.position.x = 0.85; r2.rotation.z = -0.12;
     rack.add(r1, r2, new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 1.8), dark));
-    for (let s = 0; s < 3; s++) { const m = new THREE.Mesh(new THREE.BoxGeometry(MW - 0.1, MH * 0.98, 0.16), s % 2 ? spandM : glassM.clone()); if (!(s % 2)) { m.material.onBeforeCompile = () => {}; m.material.customProgramCacheKey = () => 'rk'; } m.position.set(0, MH * 0.49 + 0.05, -0.5 + s * 0.3); m.rotation.x = 0.08; rack.add(m); }
+    for (let s = 0; s < 3; s++) { const m = new THREE.Mesh(new THREE.BoxGeometry(MW - 0.1, MH * 0.98, 0.16), s % 2 ? spandM : plainGlass()); m.position.set(0, MH * 0.49 + 0.05, -0.5 + s * 0.3); m.rotation.x = 0.08; rack.add(m); }
     rack.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    return { g, cable, spreader, mod };
+    return { g, cable, spreader, mod, trolley };
   }
   const cranes = [{ face: 0, a: -1.53 * 3.5 }, { face: 1, a: 1.53 * 4.5 }].map((c) => ({ ...c, ...miniCrane() }));
   for (const c of cranes) root.add(c.g);
@@ -188,9 +188,8 @@ export function buildPanels(ctx, root) {
         c.mod.position.set(sw, my, mz); c.mod.rotation.z = sw * 0.5;
         const topY = my + MH + 0.4;
         c.spreader.position.set(sw, topY, mz);
-        c.cable.position.set(0, 2.6, 1.75); c.cable.scale.y = Math.max(0.05, 2.6 - topY); c.cable.position.z = 1.75;
-        c.cable.rotation.x = Math.atan2(mz - 1.75, 2.6 - topY) * -1 * 0;   // o carro acompanha o módulo
-        c.cable.position.z = mz;
+        const tz = Math.max(-0.9, Math.min(1.8, mz));                       // o carro corre na lança acima do módulo
+        c.trolley.position.z = tz; c.cable.position.set(sw, 2.6, tz); c.cable.scale.y = Math.max(0.05, 2.6 - topY);
       }
     }
   };
