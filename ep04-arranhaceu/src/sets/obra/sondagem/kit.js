@@ -57,6 +57,17 @@ export function makeKit(ctx) {
     pants: L.mat('#2b3138', { roughness: 0.85 }), boot: L.mat('#2a1d14', { roughness: 0.7 }), helmet: L.mat('#f6f1e4', { roughness: 0.35 }),
     board: L.mat('#8a6a43', { roughness: 0.7 }), paper: L.mat('#f2efe6', { roughness: 0.9 })
   };
+  const WVC = L.mat('#ffffff', { vertexColors: true, roughness: 0.65 });
+  /** funde as malhas FILHAS DIRETAS de um grupo numa só (cor do material → cor de vértice): 1 draw call por segmento */
+  function bakeOwn(g) {
+    const ms = g.children.filter((c) => c.isMesh); if (!ms.length) return;
+    const geos = ms.map((m) => { m.updateMatrix(); const q = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix);
+      for (const k of Object.keys(q.attributes)) if (!['position', 'normal'].includes(k)) q.deleteAttribute(k);
+      const c = m.material.color, e = m.material.emissiveIntensity > 0 ? 1.25 : 1, n = q.attributes.position.count, a = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { a[i * 3] = c.r * e; a[i * 3 + 1] = c.g * e; a[i * 3 + 2] = c.b * e; } q.setAttribute('color', new THREE.BufferAttribute(a, 3)); return q; });
+    ms.forEach((m) => g.remove(m));
+    const mm = new THREE.Mesh(L.BGU.mergeGeometries(geos), WVC); mm.castShadow = mm.receiveShadow = true; g.add(mm);
+  }
   function limb(len, r0, r1, m) { const g = new THREE.CylinderGeometry(r1, r0, len, 8); g.translate(0, -len / 2, 0); return new THREE.Mesh(g, m); }
   function fallbackWorker(o = {}) {
     const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
@@ -95,6 +106,7 @@ export function makeKit(ctx) {
         if (walk != null) { const s = Math.sin(walk * 3.2); legs[0].g.rotation.x += 0.45 * s; legs[1].g.rotation.x -= 0.45 * s; legs[0].knee.rotation.x = Math.max(0, -0.6 * s); legs[1].knee.rotation.x = Math.max(0, 0.6 * s); body.position.y += 0.03 * Math.abs(Math.cos(walk * 3.2)); }
       }
     };
+    [body, ...legs.flatMap((l) => [l.g, l.knee]), ...arms.flatMap((a) => [a.g, a.el]), ...(board ? [board] : [])].forEach(bakeOwn);
     L.shadows(root);
     return api;
   }

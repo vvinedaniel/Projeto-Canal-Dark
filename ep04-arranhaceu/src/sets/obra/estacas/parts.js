@@ -128,9 +128,9 @@ export function makeParts(L) {
     const w = recess > 0 ? Math.sqrt(r * r - recess * recess) : r;
     const cap = new THREE.PlaneGeometry(2 * w, 1); cap.translate(0, 0.5, -recess); geos.push(cap);
     if (recess > 0) { // faces laterais do recorte (de -recess até 0) entre w e r
-      [-1, 1].forEach((s) => { const p = new THREE.PlaneGeometry(recess, 1); p.rotateY(s * PI / 2); p.translate(s * w, 0.5, -recess / 2); geos.push(p); });
+      [-1, 1].forEach((s) => { const p = new THREE.PlaneGeometry(recess, 1); p.rotateY(-s * PI / 2); p.translate(s * w, 0.5, -recess / 2); geos.push(p); });
     }
-    const top = new THREE.CircleGeometry(r, seg, PI, PI); top.rotateX(-PI / 2); top.translate(0, 1, 0); geos.push(top);
+    const top = new THREE.CircleGeometry(r, seg, 0, PI); top.rotateX(-PI / 2); top.translate(0, 1, 0); geos.push(top);
     return BGU.mergeGeometries(geos.map((g) => g.toNonIndexed()));
   }
 

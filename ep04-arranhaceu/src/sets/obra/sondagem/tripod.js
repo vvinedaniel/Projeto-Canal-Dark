@@ -5,7 +5,7 @@
 export function makeTripod(ctx, K, M) {
   const { L, THREE } = ctx, PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z);
   const APEX = V(0, 5.6, 0), FEET = [V(-2.0, 0, -0.18), V(2.0, 0, -0.18)], REAR = 6.66;   // |apex − pé traseiro| (pé em z −3,6)
-  const PIV_Z = -0.18;
+  const PIV_Z = -0.18, AZ = -0.07;   // AZ: eixo da composição (um pouco atrás da face, como no furo)
   const root = new THREE.Group();
 
   /* ---- quadro em A (2 pernas + cabeçote + roldana) — gira em torno do eixo dos pés da frente ---- */
@@ -19,8 +19,6 @@ export function makeTripod(ctx, K, M) {
       for (let k = 1; k < 4; k++) { const p = f.clone().lerp(APEX, k / 4), c = L.cyl(0.08, 0.08, 0.12, M.galvDark, 0, 0, 0, 10); c.position.copy(p); c.quaternion.setFromUnitVectors(V(0, 1, 0), APEX.clone().sub(f).normalize()); g.add(c); } // luvas das emendas
     });
     // travessa de amarração entre as pernas (altura ~1,4 m) e degraus
-    const p0 = FEET[0].clone().lerp(APEX, 0.25), p1 = FEET[1].clone().lerp(APEX, 0.25);
-    g.add(K.rodBetween(p0, p1, 0.035, M.galvDark, 8));
     // cabeçote: chapa, garfo da roldana e gancho
     g.add(L.rbox(0.5, 0.16, 0.42, 0.04, M.dark, 0, APEX.y + 0.02, 0));
     [-0.09, 0.09].forEach((z) => g.add(L.box(0.06, 0.5, 0.03, M.dark, 0, APEX.y + 0.3, z)));
@@ -111,12 +109,12 @@ export function makeTripod(ctx, K, M) {
       anvil.visible = hammer.visible = ropeA.visible = ropeB.visible = ropeC.visible = tools && o.anvilY != null;
       winch.visible = o.showWinch ?? tools;
       if (!anvil.visible) return;
-      anvil.position.set(0, o.anvilY, 0);
+      anvil.position.set(0, o.anvilY, AZ); anvil.visible = !o.noAnvil;
       const hy = o.anvilY + 0.2 + (o.hold ? 1.5 : o.lift);
-      hammer.position.set(0, hy, 0);
+      hammer.position.set(0, hy, AZ);
       // corda: do olhal do martelo à roldana (lado esquerdo), roldana → tambor, tambor → mão
       const pTop = V(-RP, APEX.y + 0.44, 0), pOut = V(RP * 0.8, APEX.y + 0.44 - 0.08, 0);
-      K.setSpan(ropeA, V(0, hy + 0.62, 0), V(-0.02, APEX.y + 0.3, 0));
+      K.setSpan(ropeA, V(0, hy + 0.62, AZ), V(-0.02, APEX.y + 0.3, 0));
       winch.updateMatrixWorld(true);
       const drumW = drum.getWorldPosition(V(0, 0, 0)); root.worldToLocal(drumW);
       K.setSpan(ropeB, pOut, drumW.clone().add(V(0, 0.1, 0)));

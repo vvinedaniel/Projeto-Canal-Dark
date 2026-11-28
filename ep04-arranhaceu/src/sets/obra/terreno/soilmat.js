@@ -6,6 +6,7 @@
 //  • mask(m): só a máscara (furos/vão/janela) num material qualquer (brita, etc.).
 import * as L from '../../../lib.js';
 import { soilTextures } from './tex.js';
+import { NOISE } from '../materials.js';
 const { THREE } = L;
 
 /* ---------- contatos entre camadas (k = 1..5; 0 = topo y 0, 6 = base) ---------- */
@@ -35,12 +36,13 @@ export function makeUniforms(Lo, C) {
   const lens = [[-44, -6.2, 7, 0.55], [37, -4.6, 5.5, 0.4], [-8, -27.5, 9, 0.8], [50, -24.5, 6.5, 0.6], [-60, -30, 5, 0.5], [24, -31, 4.5, 0.45], [-30, -15.5, 4, 0.3], [62, -45, 6, 0.6]]
     .map((a) => new THREE.Vector4(...a));
   return {
-    tSGrain: { value: T.grain }, tSPebA: { value: T.pebA }, tSPebB: { value: T.pebB }, tSRoot: { value: T.roots },
+    tSGrain: { value: T.grain }, tSPebA: { value: T.pebA }, tSPebB: { value: T.pebB }, tSRoot: { value: T.roots }, tSN: { value: NOISE },
     uTCB: { value: C.base.slice() }, uTCA: { value: C.amp.slice() },
     uTLC: { value: lc }, uTLC2: { value: lc2 },
     uTGlow: { value: [0, 0, 0, 0, 0, 0] }, uTFlash: { value: [0, 0, 0, 0, 0, 0] },
     uTHoles: { value: holes }, uTNH: { value: 0 },
     uTExcY: { value: 0 }, uTWinR: { value: 0 }, uTWinBot: { value: -52 },
+    uTDim: { value: 0 }, uTX: { value: 0 }, uTXc: { value: col(Lo.COL.xray) },
     uTNA: { value: 0 }, uTNAy: { value: Lo.NA }, uTNAc: { value: col('#4fb4ff') },
     uTLens: { value: lens },
     // topo
@@ -49,7 +51,12 @@ export function makeUniforms(Lo, C) {
 }
 
 const MASK_HEAD = (Lo) => `
+#define SRGB(c) pow(c, vec3(2.2))
 #define T_ZF ${Lo.ZF.toFixed(3)}
+#define T_BX0 ${Lo.BLOCK.x0.toFixed(3)}
+#define T_BX1 ${Lo.BLOCK.x1.toFixed(3)}
+#define T_BZ0 ${Lo.BLOCK.z0.toFixed(3)}
+#define T_BY0 ${Lo.BLOCK.bottom.toFixed(3)}
 #define T_PITX ${Lo.PIT.x1.toFixed(3)}
 uniform vec4 uTHoles[32]; uniform int uTNH; uniform float uTExcY, uTWinR, uTWinBot;
 varying vec3 vTW; varying vec3 vTN;
@@ -99,13 +106,13 @@ function inject(m, U, Lo, { defines = [], head = '', color = '', emissive = '', 
 export function mask(m, U, Lo, o = {}) { return inject(m, U, Lo, { defines: o.defines ?? ['T_PITGAP', 'T_WINCUT'], key: 'mask' + (o.key || '') }); }
 
 /* ---------- solo por profundidade ---------- */
-const DEPTH_HEAD = GLSL_CONTACT.replace('', '') ;
 export function depthMaterial(Mt, U, Lo, o = {}) {
   const m = Mt.soil('#ffffff', { key: 'tdepth', ...(o.grain || {}) });
   m.side = o.side ?? THREE.FrontSide;
   const head = `
 uniform float uTCB[7]; uniform float uTCA[7]; uniform vec3 uTLC[6]; uniform vec3 uTLC2[6]; uniform float uTGlow[6]; uniform float uTFlash[6];
-uniform sampler2D tSGrain, tSPebA, tSPebB, tSRoot; uniform float uTNA, uTNAy; uniform vec3 uTNAc; uniform vec4 uTLens[8];
+uniform float uTX, uTDim; uniform vec3 uTXc;
+uniform sampler2D tSGrain, tSPebA, tSPebB, tSRoot, tSN; uniform float uTNA, uTNAy; uniform vec3 uTNAc; uniform vec4 uTLens[8];
 ${GLSL_CONTACT}
 `;
   const color = `
@@ -118,30 +125,40 @@ ${GLSL_CONTACT}
   for (int k = 1; k <= 5; k++) if (p.y < tCY(k, p.xz)) li = k;
   float yTop = tCY(li, p.xz), yBot = tCY(li + 1, p.xz);
   vec3 c = uTLC[li], c2 = uTLC2[li];
-  float sgr = texture2D(tSGrain, vec2(su, sv) * 0.25).r;
-  float big = texture2D(tSGrain, vec2(su, sv) * 0.031 + 0.37).r;
-  float mott = smoothstep(0.42, 0.62, big + 0.18 * sin(su * 0.9 + sv * 1.7) * sin(su * 0.37 - sv * 0.8));
+  vec2 q2 = vec2(su, sv);
+  float sgr = texture2D(tSGrain, q2 * 0.25).r;
+  vec4 nB = texture2D(tSN, q2 * 0.011), nM = texture2D(tSN, q2 * 0.045 + 0.3), nS = texture2D(tSN, q2 * 0.19 + 0.7);
+  float big = nM.r;
+  float mott = smoothstep(0.42, 0.66, nM.r * 0.7 + nS.g * 0.5 - 0.1);
+  float clod = nS.r * 0.6 + nS.g * 0.4;                       // torrões / grumos (escala de decímetros)
   float wA = 0.1, wB = 0.0, grainK = 0.42;
   if (li == 0) {          // aterro: entulho miúdo, terra escura e clara misturadas
-    c = mix(c, c2, mott * 0.7); wA = 0.65; wB = 0.25; grainK = 0.5;
-  } else if (li == 1) {   // argila mole: cinza-esverdeada, laminada, manchas orgânicas
-    c = mix(c, c2, mott * 0.5); c *= 0.95 + 0.05 * sin(p.y * 11.0 + sin(su * 0.3) * 1.5);
-    wA = 0.04; grainK = 0.22;
+    c = mix(c, c2, mott * 0.8); c *= 0.8 + 0.4 * clod; wA = 0.7; wB = 0.35; grainK = 0.5;
+  } else if (li == 1) {   // argila mole: cinza-esverdeada, laminada, manchas orgânicas escuras
+    c = mix(c, c2, mott * 0.55); c *= 0.94 + 0.06 * sin(p.y * 13.0 + 3.0 * nM.g);
+    c = mix(c, c * 0.62, smoothstep(0.68, 0.8, nS.b * 0.5 + nM.g * 0.6) * 0.6);
+    wA = 0.03; grainK = 0.2;
   } else if (li == 2) {   // areia compacta: grão forte, estratificação cruzada, seixos
-    float cb = sin((su * 0.42 + p.y * 1.0 + 3.0 * floor((p.y + 20.0) / 2.6)) * 7.0);
-    c = mix(c, c2, 0.25 * smoothstep(0.6, 1.0, cb) + 0.3 * mott); wA = 0.35; grainK = 0.75;
+    float bed = floor((p.y + 20.0) / 2.2), yl = p.y + 20.0 - bed * 2.2;
+    float lam = abs(fract((su * (0.25 + 0.2 * fract(bed * 0.37)) * (mod(bed, 2.0) < 1.0 ? 1.0 : -1.0) + yl) / 0.32) - 0.5);
+    c *= 1.0 - 0.1 * (1.0 - smoothstep(0.03, 0.12, lam));
+    c *= 1.0 - 0.14 * (1.0 - smoothstep(0.0, 0.05, abs(yl - 0.02)));
+    c = mix(c, c2, 0.35 * mott); c *= 0.88 + 0.24 * clod; wA = 0.4; grainK = 0.8;
   } else if (li == 3) {   // argila rija: mosqueada (vermelho / cinza), fissuras finas
-    c = mix(c, c2, mott * 0.6); c = mix(c, vec3(0.42, 0.40, 0.38), 0.25 * smoothstep(0.7, 0.85, big));
-    float fis = 1.0 - smoothstep(0.0, 0.035, abs(fract(su * 0.11 + p.y * 0.07 + 0.2 * sin(p.y * 0.9)) - 0.5) - 0.465);
-    c *= 1.0 - 0.25 * fis; wA = 0.06; grainK = 0.3;
-  } else if (li == 4) {   // solo residual: estrutura reliquiar inclinada, concreções
-    float rel = sin((su * 0.55 - p.y * 0.8) * 2.2 + 1.5 * sin(p.y * 0.3));
-    c = mix(c, c2, 0.35 * smoothstep(0.2, 1.0, rel) + 0.25 * mott); c = mix(c, vec3(0.86, 0.80, 0.70), 0.18 * smoothstep(0.93, 0.99, rel)); wA = 0.2; wB = 0.35; grainK = 0.45;
+    c = mix(c, c2, mott * 0.6); c = mix(c, SRGB(vec3(0.46, 0.43, 0.40)), 0.35 * smoothstep(0.62, 0.75, nM.b + 0.2 * nS.r));
+    float fis = 1.0 - smoothstep(0.0, 0.03, abs(fract(su * 0.11 + p.y * 0.07 + 0.6 * nM.g) - 0.5) - 0.47);
+    c *= 1.0 - 0.3 * fis; c *= 0.9 + 0.2 * clod; wA = 0.06; grainK = 0.3;
+  } else if (li == 4) {   // solo residual: estrutura reliquiar (xistosidade) irregular, veios claros, concreções
+    float rel = sin((su * 0.32 - p.y * 0.55) * 2.0 + 5.0 * nM.g + 2.0 * nB.r);
+    c = mix(c, c2, 0.3 * smoothstep(0.3, 1.0, rel) + 0.3 * mott);
+    c = mix(c, SRGB(vec3(0.80, 0.70, 0.58)), 0.18 * smoothstep(0.97, 0.995, rel) * smoothstep(0.5, 0.7, nM.r));
+    c *= 0.85 + 0.3 * clod; wA = 0.2; wB = 0.45; grainK = 0.45;
   } else {                // rocha: fraturas, blocos
-    float fr = 1.0 - smoothstep(0.0, 0.05, abs(fract(su * 0.16 + p.y * 0.11 + 0.15 * sin(p.y * 0.7)) - 0.5) - 0.44);
-    float fr2 = 1.0 - smoothstep(0.0, 0.04, abs(fract(p.y * 0.21 + 0.1 * sin(su * 0.3)) - 0.5) - 0.46);
-    c = mix(c, c2, mott * 0.4); c *= 1.0 - 0.45 * max(fr, fr2 * 0.8); wA = 0.0; wB = 0.08; grainK = 0.25;
+    float fr = 1.0 - smoothstep(0.0, 0.05, abs(fract(su * 0.16 + p.y * 0.11 + 0.4 * nM.g) - 0.5) - 0.44);
+    float fr2 = 1.0 - smoothstep(0.0, 0.04, abs(fract(p.y * 0.21 + 0.3 * nM.r) - 0.5) - 0.46);
+    c = mix(c, c2, mott * 0.5); c *= 1.0 - 0.5 * max(fr, fr2 * 0.8); c *= 0.85 + 0.3 * clod; wA = 0.0; wB = 0.1; grainK = 0.3;
   }
+  c *= 0.86 + 0.28 * nB.r;                                     // manchas grandes (umidade, cor)
   // lentes de areia nas argilas
   if (li == 1 || li == 3) for (int i = 0; i < 8; i++) {
     vec4 ln = uTLens[i]; float du = (su - ln.x) / ln.z;
@@ -156,15 +173,16 @@ ${GLSL_CONTACT}
   // raízes no aterro
   float sd = -p.y;
   if (!horiz && sd < 1.9 && li == 0) { vec4 rt = texture2D(tSRoot, vec2(su / 6.0, 1.0 - sd / 1.9)); c = mix(c, rt.rgb, rt.a * (1.0 - smoothstep(1.3, 1.9, sd))); }
-  vec4 pa = texture2D(tSPebA, vec2(su, sv) * 0.2), pb = texture2D(tSPebB, vec2(su + 3.7, sv + 1.3) / 9.0);
+  vec4 pa = texture2D(tSPebA, q2 * 0.12), pb = texture2D(tSPebB, (q2 + vec2(3.7, 1.3)) / 22.0);
   c = mix(c, pa.rgb * (0.85 + 0.3 * sgr), pa.a * wA);
-  c = mix(c, pb.rgb, pb.a * wB);
+  c = mix(c, pb.rgb * 0.9, pb.a * wB);
   // destaque de camada (brilho + contorno quente)
   float g = uTGlow[li], f = uTFlash[li];
+  if (!horiz) c *= 1.0 - uTDim * (1.0 - clamp(g * 2.2 + f, 0.0, 1.0));     // camadas ainda apagadas ficam um pouco mais escuras
   if (g + f > 0.001 && !horiz) {
-    float line = 1.0 - smoothstep(0.06, 0.2, dC);
-    tE += uTLC[li] * (0.22 * g + 0.5 * f) + vec3(1.0, 0.9, 0.65) * line * (0.5 * g + 1.1 * f);
-    c *= 1.0 + 0.15 * f;
+    float line = 1.0 - smoothstep(0.08, 0.26, dC);
+    tE += uTLC[li] * (0.18 * g + 0.75 * f) + vec3(1.0, 0.9, 0.65) * line * (0.6 * g + 1.4 * f);
+    c *= 1.0 + 0.2 * f;
   }
   // lençol d'água: linha tracejada azul + símbolo (triângulo invertido) na face
   if (uTNA > 0.001 && !horiz) {
@@ -175,6 +193,14 @@ ${GLSL_CONTACT}
       float yy = uTNAy - p.y; if ((abs(yy - 0.3) < 0.05 && abs(p.x - x0) < 0.45) || (abs(yy - 0.55) < 0.05 && abs(p.x - x0) < 0.25)) tri = 1.0; }
     float a = max(ln, tri) * uTNA;
     c = mix(c, uTNAc, a); tE += uTNAc * a * 0.55;
+  }
+  // raio-x: contatos e arestas do bloco em linhas ciano (a leitura das camadas continua no solo translúcido)
+  if (uTX > 0.001) {
+    float dx = min(abs(p.x - T_BX0), abs(p.x - T_BX1)), dz = min(abs(p.z - T_BZ0), abs(p.z - T_ZF)), dy = min(abs(p.y), abs(p.y - T_BY0));
+    float dE = abs(n.z) > 0.5 ? min(dx, dy) : (abs(n.x) > 0.5 ? min(dz, dy) : min(dx, dz));
+    float lE = 1.0 - smoothstep(0.12, 0.3, dE), lC = horiz ? 0.0 : 1.0 - smoothstep(0.05, 0.16, dC);
+    tE += uTXc * (1.4 * lE + 0.7 * lC) * uTX;
+    c = mix(c, c * vec3(0.8, 0.95, 1.1), 0.4 * uTX);
   }
   diffuseColor.rgb = c;
 }
@@ -189,8 +215,9 @@ export function topMaterial(Mt, U, Lo, o = {}) {
 uniform sampler2D tSGrain, tSPebA; uniform float uTClear, uTFinish, uTExc; uniform vec3 uTPitCol;
 float tSeg(vec2 p, vec2 a, vec2 b, out float along) { vec2 ab = b - a; float h = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0); along = h * length(ab); return length(p - a - ab * h); }
 float tTrack(vec2 p, vec2 a, vec2 b) {   // par de esteiras (bitola 3,4 m, sapatas 0,8 m, garras a cada 0,3 m)
-  float al; float d = tSeg(p, a, b, al);
-  float band = 1.0 - smoothstep(0.3, 0.42, abs(d - 1.7));
+  float al; float d = tSeg(p, a, b, al); float L = length(b - a);
+  if (al < 0.01 || al > L - 0.01) return 0.0;
+  float band = (1.0 - smoothstep(0.3, 0.42, abs(d - 1.7 + 0.25 * sin(al * 0.21)))) * smoothstep(0.0, 3.0, al) * smoothstep(0.0, 3.0, L - al);
   float cleat = smoothstep(0.35, 0.6, abs(fract(al / 0.3) - 0.5) * 2.0);
   return band * (0.55 + 0.45 * cleat);
 }
@@ -199,9 +226,9 @@ float tTrack(vec2 p, vec2 a, vec2 b) {   // par de esteiras (bitola 3,4 m, sapat
 {
   vec3 p = vTW;
   float sgr = texture2D(tSGrain, p.xz * 0.25).r, big = texture2D(tSGrain, p.xz * 0.023 + 0.61).r;
-  vec3 dirt = mix(vec3(0.50, 0.42, 0.33), vec3(0.62, 0.52, 0.40), smoothstep(0.35, 0.7, big));
+  vec3 dirt = mix(SRGB(vec3(0.50, 0.42, 0.33)), SRGB(vec3(0.60, 0.50, 0.39)), smoothstep(0.35, 0.7, big));
 #ifdef T_PIT
-  dirt = mix(dirt, uTPitCol, smoothstep(0.0, 0.25, uTExc));
+  dirt = mix(dirt, uTPitCol * (0.85 + 0.3 * big), smoothstep(0.0, 0.25, uTExc));
 #endif
   vec3 c = dirt * (0.78 + 0.44 * sgr);
   vec4 pa = texture2D(tSPebA, p.xz * 0.2); c = mix(c, pa.rgb, pa.a * 0.35);
@@ -209,8 +236,8 @@ float tTrack(vec2 p, vec2 a, vec2 b) {   // par de esteiras (bitola 3,4 m, sapat
   float nz = big;
   float cleared = smoothstep(-0.04, 0.04, uTClear * 1.35 - 0.2 - (p.x + 30.0) / 60.0 - 0.15 * nz);
   // mato rasteiro / capim seco (antes da limpeza)
-  float gm = smoothstep(0.3, 0.55, big + 0.15 * sgr);
-  vec3 grass = mix(vec3(0.33, 0.40, 0.18), vec3(0.62, 0.58, 0.30), smoothstep(0.4, 0.8, texture2D(tSGrain, p.xz * 0.07).r));
+  float gm = smoothstep(0.42, 0.62, big * 0.8 + texture2D(tSGrain, p.xz * 0.09 + 0.2).r * 0.45 + 0.12 * sgr - 0.12);
+  vec3 grass = mix(SRGB(vec3(0.33, 0.35, 0.17)), SRGB(vec3(0.55, 0.48, 0.27)), smoothstep(0.4, 0.8, texture2D(tSGrain, p.xz * 0.07).r));
   grass *= 0.75 + 0.5 * sgr;
   c = mix(c, grass, gm * 0.92 * (1.0 - cleared));
   // marcas de esteira depois da limpeza
@@ -235,7 +262,7 @@ float tTrack(vec2 p, vec2 a, vec2 b) {   // par de esteiras (bitola 3,4 m, sapat
   float fin = smoothstep(-0.03, 0.03, uTFinish * 1.3 - 0.15 - (p.z + 30.0) / 46.0 - 0.1 * nz);
   vec2 cell = abs(fract(p.xz / 1.5) - 0.5);
   float joint = 1.0 - smoothstep(0.44, 0.47, max(cell.x, cell.y));
-  vec3 pav = vec3(0.66, 0.64, 0.6) * (0.9 + 0.15 * sgr) * (0.75 + 0.25 * joint);
+  vec3 pav = SRGB(vec3(0.55, 0.53, 0.5)) * (0.9 + 0.15 * sgr) * (0.75 + 0.25 * joint);
   c = mix(c, pav, fin);
 #endif
   diffuseColor.rgb = c;

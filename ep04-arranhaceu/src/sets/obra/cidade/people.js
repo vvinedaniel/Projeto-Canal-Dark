@@ -77,8 +77,8 @@ export function makePeople(ctx, K) {
       into.add(G.box(0.085, 0.1, 0.05), worker ? glove : skin, el.clone().multiply(TM(0, -0.3, 0)));
       return el.clone().multiply(TM(0, -0.32, 0));
     };
-    const hl = armChain(-1, P.aL, o.rig ? parts.armL : b, o.rig ? TM(0, 0, 0) : TOR);
-    const hr = armChain(1, P.aR, o.rig ? parts.armR : b, o.rig ? TM(0, 0, 0) : TOR);
+    const hl = armChain(-1, P.aL, o.rig ? parts.armL : b, o.rig ? TM(0.255, -0.6, 0) : TOR);
+    const hr = armChain(1, P.aR, o.rig ? parts.armR : b, o.rig ? TM(-0.255, -0.6, 0) : TOR);
     const hp = (m) => new THREE.Vector3().setFromMatrixPosition(m);
     if (P.prop === 'clipboard') { const p = hp(hl); b.add(G.box(0.24, 0.32, 0.02), '#7a5230', TM(p.x + 0.05, p.y + 0.06, p.z + 0.05, -0.6, 0, 0)).add(G.box(0.2, 0.26, 0.01), '#f2f0ea', TM(p.x + 0.05, p.y + 0.065, p.z + 0.065, -0.6, 0, 0)); }
     if (P.prop === 'box') { const a = hp(hl), c = hp(hr); b.add(G.box(0.5, 0.32, 0.38), '#b08a5a', TM((a.x + c.x) / 2, (a.y + c.y) / 2 + 0.12, (a.z + c.z) / 2 + 0.08)); }

@@ -29,8 +29,8 @@ export function litPatch(m, U, key) {
       .replace('#include <common>', '#include <common>\nuniform float uLights, uLitI; varying vec2 vLit; varying float vLY;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 { float on = smoothstep(vLit.x, vLit.x + 0.04, uLights);
-  vec3 lc = mix(vec3(1.0, 0.68, 0.36), vec3(0.72, 0.86, 1.0), vLit.y);
-  float g = 0.45 + 0.55 * smoothstep(-1.3, 1.2, vLY);
+  vec3 lc = mix(vec3(1.0, 0.62, 0.28), vec3(0.7, 0.85, 1.0), vLit.y);
+  float g = 0.22 + 0.5 * smoothstep(-0.6, 1.0, vLY) + 0.5 * smoothstep(1.02, 1.2, vLY);   // forro iluminado no alto
   totalEmissiveRadiance += lc * on * g * uLitI; }`);
   };
   m.customProgramCacheKey = () => 'facadeLit' + key;
@@ -41,14 +41,14 @@ export function buildPanels(ctx, root) {
   const { Lo, Mt, shared, St } = ctx;
   const T = Lo.TOWER, E = T.x1 + T.facadeOff;            // plano da fachada: 15,3 m do eixo
   const NS = 20, MW = (2 * E) / NS, MH = T.story;        // 20 módulos por face, 1,53 × 3,5 m
-  const DROP = 0.35, SPAN = 0.95;                        // o módulo começa 0,35 m abaixo da laje; peitoril opaco 0,95 m
+  const DROP = 0.35, SPAN = 0.72;                        // o módulo começa 0,35 m abaixo da laje; peitoril opaco 0,95 m
   const GH = MH - SPAN, GW = MW - 0.09, NF = 40, PER = NS * 4, N = NF * PER;
 
   /* ---------- materiais ---------- */
   const U = { uLights: { value: 0 }, uLitI: { value: 0.9 } };
-  const glassM = litPatch(Mt.facadeGlass(shared, '#6a8a9c'), U, 'g');
-  const spandM = Mt.facadeGlass(shared, '#2a333b', { roughness: 0.16, metalness: 0.75, clearcoat: 0.7 });
-  const frameM = Mt.brightMetal(shared, '#a9b0b7', { roughness: 0.3 });
+  const glassM = litPatch(Mt.facadeGlass(shared, '#b3cde0', { side: THREE.DoubleSide, envMapIntensity: 2.1 }), U, 'g');
+  const spandM = Mt.facadeGlass(shared, '#6f8597', { roughness: 0.1, metalness: 0.85, clearcoat: 0.8, envMapIntensity: 1.5, side: THREE.DoubleSide });
+  const frameM = Mt.brightMetal(shared, '#b4bcc4', { roughness: 0.28 });
 
   /* ---------- geometrias do módulo (origem: base do módulo, no plano da fachada; +z = para fora) ---------- */
   const glassG = new THREE.PlaneGeometry(GW, GH);
@@ -79,13 +79,13 @@ export function buildPanels(ctx, root) {
       Q.setFromEuler(Eu.set(0, faceRot[f], 0)); M.compose(P.set(x, y0, z), Q, S1);
       Bf.push(M.clone()); Bs.push(M.clone());
       // vidro: leve desvio de ângulo (±0,35°) e de tom → reflexos quebrados como numa cortina real
-      R.makeRotationFromEuler(Eu.set((rd() - 0.5) * 0.012, (rd() - 0.5) * 0.012, 0)); R.setPosition(0, SPAN + GH / 2, 0);
+      R.makeRotationFromEuler(Eu.set((rd() - 0.5) * 0.02, (rd() - 0.5) * 0.02, 0)); R.setPosition(0, SPAN + GH / 2, 0);
       Bg.push(M.clone().multiply(R));
-      const tone = 0.9 + rd() * 0.2, hue = (rd() - 0.5) * 0.03;
+      const tone = 0.8 + rd() * 0.32, hue = (rd() - 0.5) * 0.06;
       glass.setColorAt(i, C.setRGB(tone * (1 - hue), tone, tone * (1 + hue)));
       spand.setColorAt(i, C.setScalar(0.92 + rd() * 0.14));
       // janelas acesas: ~45% acendem em instantes aleatórios; 1 em 4 com luz fria; nunca no coroamento
-      const lit = k < NF && rd() < 0.45;
+      const lit = k < NF && rd() < 0.2;
       aLit[i * 2] = lit ? 0.04 + rd() * 0.9 : 9; aLit[i * 2 + 1] = rd() < 0.25 ? 1 : 0;
     }
   }
@@ -172,7 +172,7 @@ export function buildPanels(ctx, root) {
       crownG.visible = ck > 0.001; crownG.scale.y = Math.max(0.001, ck);
       crownG.position.x = St.swayDx(S, yc + 2); crownG.rotation.z = St.swayRot(S, yc + 2);
       // luzes: S.build.lights (presente = acesas, discretas no entardecer)
-      U.uLights.value = S.build.lights; U.uLitI.value = 0.85;
+      U.uLights.value = S.build.lights; U.uLitI.value = 0.7;
       // minigruas: no andar acima da frente de instalação, içando um módulo em ciclo contínuo
       const installing = fac > 0.02 && fac < NF - 0.02 && S.t > 12.4;
       const kc = Math.min(NF, Math.floor(fac) + 1), yTop = Lo.levelY(Math.min(NF, kc + 1)), ySlot = Lo.levelY(kc) - DROP;
