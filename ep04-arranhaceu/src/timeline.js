@@ -1,7 +1,7 @@
 // Linha do tempo do Ep. 04, alinhada às pausas da narração (audio/narracao.mp3, 119,72 s).
 // PH[n] = frase n: { a: início, b: fim, text }. Tudo na tela é ancorado em PH[n].a / PH[n].b.
 export const DUR = 121.0;          // narração + respiro no plano final
-export const END_AT = 120.3;       // cartela final entra aqui (depois do plano final do sistema completo)
+export const END_AT = 120.5;       // cartela final entra aqui (depois do plano final do sistema completo)
 export const SOURCE = null;        // fontes aparecem como rodapé nos trechos de sondagem e de cargas (direction.js)
 
 const raw = [

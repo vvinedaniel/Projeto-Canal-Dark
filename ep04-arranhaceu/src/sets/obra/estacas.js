@@ -202,16 +202,16 @@ export async function create(ctx) {
   const AZ = ZF + 0.55;
   const mLoad = fl(COL.load), mTip = fl(COL.tip), mSide = fl(COL.side);
   const bigDown = L.arrow(4.2, { width: 1.0, headWidth: 2.2, headLen: 1.4, material: mLoad }); bigDown.rotation.z = -PI / 2; bigDown.renderOrder = 31; loadG.add(bigDown);
-  const downChev = new L.Chevrons([[hx, CUT, AZ], [hx, (CUT + HP.tip) / 2, AZ], [hx, HP.tip + 0.6, AZ]], { n: 9, size: 0.5, color: COL.load, normal: [0, 0, 1] }); loadG.add(downChev.mesh);
-  const tipArrGeo = L.arrow(2.6, { width: 0.4, headWidth: 0.95, headLen: 0.75 }).geometry;
-  const tipXs = [-1.0, -0.5, 0, 0.5, 1.0];
+  const downChev = new L.Chevrons([[hx, CUT, AZ], [hx, (CUT + HP.tip) / 2, AZ], [hx, HP.tip + 0.6, AZ]], { n: 9, size: 1.0, color: COL.load, normal: [0, 0, 1] }); loadG.add(downChev.mesh);
+  const tipArrGeo = L.arrow(4.2, { width: 0.75, headWidth: 1.7, headLen: 1.2 }).geometry;
+  const tipXs = [-2.0, -1.0, 0, 1.0, 2.0];   // integrador: maiores para ler no celular
   const imTip = new THREE.InstancedMesh(tipArrGeo, mTip, tipXs.length); imTip.frustumCulled = false; imTip.renderOrder = 31; loadG.add(imTip);
-  const bulb = new THREE.Mesh(new THREE.CircleGeometry(2.3, 40, PI, PI), fl(COL.tip, 0.4)); bulb.position.set(hx, HP.tip, ZF + 0.08); bulb.scale.set(1, 0.75, 1); bulb.renderOrder = 29; loadG.add(bulb);
-  const tipLine = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 0.05), fl(COL.tip)); tipLine.position.set(hx, HP.tip, ZF + 0.1); tipLine.renderOrder = 30; loadG.add(tipLine);
-  const SIDE_STEP = 2.1, sideYs = []; for (let y = FLOOR - 1.0; y > HP.tip + 1.0; y -= SIDE_STEP) sideYs.push(y);
-  const sideArrGeo = L.arrow(1.35, { width: 0.22, headWidth: 0.6, headLen: 0.5 }).geometry;
+  const bulb = new THREE.Mesh(new THREE.CircleGeometry(3.8, 40, PI, PI), fl(COL.tip, 0.4)); bulb.position.set(hx, HP.tip, ZF + 0.08); bulb.scale.set(1, 0.75, 1); bulb.renderOrder = 29; loadG.add(bulb);
+  const tipLine = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.2, 0.05), fl(COL.tip)); tipLine.position.set(hx, HP.tip, ZF + 0.1); tipLine.renderOrder = 30; loadG.add(tipLine);
+  const SIDE_STEP = 2.8, sideYs = []; for (let y = FLOOR - 1.0; y > HP.tip + 1.0; y -= SIDE_STEP) sideYs.push(y);
+  const sideArrGeo = L.arrow(2.2, { width: 0.42, headWidth: 1.0, headLen: 0.8 }).geometry;
   const imSide = new THREE.InstancedMesh(sideArrGeo, mSide, sideYs.length * 2); imSide.frustumCulled = false; imSide.renderOrder = 31; loadG.add(imSide);
-  const sideLines = [-1, 1].map((s) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1, 0.05), fl(COL.side)); m.position.set(hx + s * (R + 0.04), (FLOOR + HP.tip) / 2, ZF + 0.1); m.scale.y = FLOOR - HP.tip; m.renderOrder = 30; loadG.add(m); return m; });
+  const sideLines = [-1, 1].map((s) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1, 0.05), fl(COL.side)); m.position.set(hx + s * (R + 0.04), (FLOOR + HP.tip) / 2, ZF + 0.1); m.scale.y = FLOOR - HP.tip; m.renderOrder = 30; loadG.add(m); return m; });
   const sideFlows = [-1, 1].map((s) => { const f = new L.Flow([[hx + s * (R + 0.12), HP.tip + 0.3, ZF + 0.2], [hx + s * (R + 0.12), FLOOR - 0.3, ZF + 0.2]], { n: 26, size: 0.07, material: L.glow(COL.side, 2.5), color: '#ffffff', seed: s > 0 ? 3 : 7, jitter: [0.06, 0, 0.03] }); loadG.add(f.mesh); return f; });
 
   /* ================= operários ================= */
@@ -452,16 +452,16 @@ export async function create(ctx) {
       const both = ld.both;
       mLoad.opacity = la * (1 - 0.35 * Math.max(ld.tip, ld.side) + 0.35 * both);
       bigDown.position.set(hx, CUT + 0.35 + 4.2 + (1 - ld.down) * 6 + 0.25 * Math.sin(t * 5) * ld.down, AZ + 0.1); bigDown.visible = ld.down > 0.01;
-      downChev.update(t, { speed: 0.35, amount: la * ld.down * (0.55 + 0.45 * both), size: 0.55 });
+      downChev.update(t, { speed: 0.35, amount: la * ld.down * (0.55 + 0.45 * both), size: 1.1 });
       // ponta: setas para cima sob a ponta (pressão do solo)
-      mTip.opacity = la * ld.tip; bulb.material.opacity = 0.42 * la * ld.tip; tipLine.material.opacity = la * ld.tip;
+      mTip.opacity = la * ld.tip; bulb.material.opacity = 0.58 * la * ld.tip; tipLine.material.opacity = la * ld.tip;
       imTip.visible = bulb.visible = tipLine.visible = ld.tip > 0.01;
-      tipXs.forEach((dx, i) => { const k = clamp01(ld.tip * 1.6 - Math.abs(i - 2) * 0.25), pul = 0.12 * Math.sin(t * 5 + i), len = 1 - 0.18 * Math.abs(dx); _o.position.set(hx + dx, HP.tip - 2.35 - 0.25 * (1 - k) + pul, AZ); _o.rotation.set(0, 0, PI / 2); _o.scale.set(len * k, k, 1); _o.updateMatrix(); imTip.setMatrixAt(i, _o.matrix); });
+      tipXs.forEach((dx, i) => { const k = clamp01(ld.tip * 1.6 - Math.abs(i - 2) * 0.25), pul = 0.12 * Math.sin(t * 5 + i), len = 1 - 0.18 * Math.abs(dx); _o.position.set(hx + dx, HP.tip - 4.0 - 0.25 * (1 - k) + pul, AZ); _o.rotation.set(0, 0, PI / 2); _o.scale.set(len * k, k, 1); _o.updateMatrix(); imTip.setMatrixAt(i, _o.matrix); });
       imTip.instanceMatrix.needsUpdate = true;
       // lateral: setas para cima no contato estaca–solo, acendendo de cima para baixo
       mSide.opacity = la * Math.min(1, ld.side * 1.4);
       imSide.visible = ld.side > 0.01;
-      sideYs.forEach((y, i) => { const k = clamp01(ld.side * (sideYs.length + 3) - i); [-1, 1].forEach((s, j) => { const off = 0.18 * Math.sin(t * 4 - i * 0.7); _o.position.set(hx + s * (R + 0.55), y - 0.7 + off, AZ); _o.rotation.set(0, 0, PI / 2); _o.scale.set(k, k, 1); _o.updateMatrix(); imSide.setMatrixAt(i * 2 + j, _o.matrix); }); });
+      sideYs.forEach((y, i) => { const k = clamp01(ld.side * (sideYs.length + 3) - i); [-1, 1].forEach((s, j) => { const off = 0.18 * Math.sin(t * 4 - i * 0.7); _o.position.set(hx + s * (R + 1.0), y - 1.1 + off, AZ); _o.rotation.set(0, 0, PI / 2); _o.scale.set(k, k, 1); _o.updateMatrix(); imSide.setMatrixAt(i * 2 + j, _o.matrix); }); });
       imSide.instanceMatrix.needsUpdate = true;
       sideLines.forEach((m) => { m.visible = ld.side > 0.01; m.material.opacity = la * ld.side * 0.9; const k = clamp01(ld.side * 1.15); m.scale.y = Math.max(0.01, (FLOOR - HP.tip) * k); m.position.y = FLOOR - (FLOOR - HP.tip) * k / 2; });
       sideFlows.forEach((f) => { f.mesh.visible = ld.side > 0.01; f.update(t, { speed: 0.05, amount: la * ld.side, head: clamp01(ld.side * 1.2) > 0.99 ? 1 : 1, tail: 1 - clamp01(ld.side * 1.15) }); });

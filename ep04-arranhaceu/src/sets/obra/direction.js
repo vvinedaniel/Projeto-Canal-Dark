@@ -10,9 +10,9 @@ const hx = HP.x;
 
 export const CAM = [
   // 1 prédio pronto (gancho): vidro dourado, contra-plongée
-  { t: 0.0, p: [46, 30, 66], l: [2, 78, 2], fov: 46 },
-  { t: 1.6, p: [40, 24, 58], l: [4, 80, 2], fov: 48 },
-  { t: 3.2, p: [50, 34, 84], l: [0, 52, 2], fov: 46 },
+  { t: 0.0, p: [95, 12, 150], l: [0, 64, 0], fov: 46 },
+  { t: 1.6, p: [84, 18, 134], l: [0, 58, 0], fov: 46 },
+  { t: 3.2, p: [70, 24, 118], l: [0, 46, 0], fov: 46 },
   // 2 revelação: olhando a janela de raio-x de cima e descendo até o corte da fundação
   { t: 5.2, p: [44, 32, 92], l: [0, -12, 0], fov: 42 },
   { t: 7.6, p: [22, -24, 98], l: [0, -28, 0], fov: 40 },
@@ -57,8 +57,8 @@ export const CAM = [
   { t: 50.6, p: [22, -20, 72], l: [hx, -29, 15], fov: 40 },
   { t: 53.6, p: [16, -37, 52], l: [hx, -41, 15], fov: 40 },
   { t: 55.6, p: [14, -39, 50], l: [hx, -41.5, 15], fov: 40 },
-  { t: 57.4, p: [22, -24, 76], l: [hx, -30, 14], fov: 40 },
-  { t: 59.4, p: [26, -22, 80], l: [hx, -30, 14], fov: 40 },
+  { t: 57.4, p: [24, -28, 92], l: [hx, -34, 14], fov: 40 },
+  { t: 59.4, p: [27, -27, 96], l: [hx, -34, 14], fov: 40 },
   // 14 radier
   { t: 60.8, p: [30, 30, 70], l: [0, -12, 0], fov: 42 },
   { t: 62.8, p: [14, -3, 40], l: [2, -12, 6], fov: 40 },
@@ -88,9 +88,11 @@ export const CAM = [
   // 24 do topo à fundação e plano geral em corte
   { t: 113.4, p: [44, 156, 70], l: [0, 138, 0], fov: 40 },
   { t: 115.0, p: [42, 92, 66], l: [0, 80, 0], fov: 40 },
-  { t: 116.6, p: [40, 30, 66], l: [0, 18, 2], fov: 40 },
-  { t: 118.0, p: [30, -8, 62], l: [0, -22, 0], fov: 40 },
-  { t: 121.0, p: [0, 44, 330], l: [0, 36, 0], fov: 42 }
+  { t: 116.4, p: [40, 30, 66], l: [0, 18, 2], fov: 40 },
+  { t: 117.6, p: [30, -8, 62], l: [0, -22, 0], fov: 40 },
+  { t: 118.4, p: [44, -6, 92], l: [0, -24, 0], fov: 42 },
+  { t: 120.0, p: [160, 62, 256], l: [0, 30, 0], fov: 46 },
+  { t: 121.0, p: [168, 64, 264], l: [0, 31, 0], fov: 46 }
 ];
 
 const pt = (x, y, z = ZF) => [x, y, z];
@@ -100,22 +102,22 @@ export const LABELS = [
   { id: 'estacasH', text: 'Estacas', p: pt(-11.25, -32), a: 6.5, b: 8.0, o: { cls: 'accent' } },
   // simulação hipotética
   { id: 'sapata', text: 'Sapatas rasas na argila mole', p: [-57.5, -2.6, ZF], a: 8.6, b: 10.6, o: { cls: 'warn' } },
-  { id: 'estaq', text: 'Radier estaqueado', p: [-14, -11, ZF], a: 9.2, b: 10.6, o: { cls: 'good' } },
+  { id: 'estaq', text: 'Radier estaqueado', p: [-17, -11, ZF], a: 9.2, b: 10.6, o: { cls: 'good' } },
   // sondagem
-  { id: 'spt', text: 'Sondagem (SPT)', p: [B1.x, 7, B1.z], a: 15.4, b: 17.6, o: { cls: 'accent' } },
+  { id: 'spt', text: 'Sondagem (SPT)', p: [B1.x, 7, B1.z], a: 15.4, b: 17.6, o: { cls: 'accent', dx: 110 } },
   { id: 'martelo', text: 'Martelo de 65 kg', p: [-24, 2.6, ZF], a: 18.4, b: 20.2, o: { cls: 'plain' } },
-  { id: 'amostra', text: 'Amostra do solo', p: [-24, -8, ZF], a: 19.7, b: 20.9, o: { cls: 'plain' } },
-  { id: 'rocha', text: 'Rocha (ensaio rotativo)', p: [-24, -58.5, ZF], a: 21.4, b: 22.6, o: { cls: 'plain' } },
+  { id: 'amostra', text: 'Amostra do solo', p: [-24, -8, ZF], a: 20.0, b: 21.0, o: { cls: 'plain' } },
+  { id: 'rocha', text: 'Rocha (ensaio rotativo)', p: [-24, -58.5, ZF], a: 21.6, b: 22.7, o: { cls: 'plain' } },
   // camadas (no máximo duas ao mesmo tempo)
-  { id: 'l1', text: 'Aterro', p: pt(-52, -1), a: 23.9, b: 25.0, o: { cls: 'plain', stem: 30 } },
-  { id: 'l2', text: 'Argila mole', p: pt(-48, -5.5), a: 24.4, b: 25.5, o: { cls: 'plain', stem: 30 } },
-  { id: 'l3', text: 'Areia compacta', p: pt(-52, -14.5), a: 25.0, b: 26.1, o: { cls: 'plain', stem: 30 } },
-  { id: 'l4', text: 'Argila rija', p: pt(-48, -27), a: 25.5, b: 26.6, o: { cls: 'plain', stem: 30 } },
-  { id: 'l5', text: 'Solo residual', p: pt(-52, -45), a: 26.1, b: 27.3, o: { cls: 'plain', stem: 30 } },
-  { id: 'l6', text: 'Rocha', p: pt(-48, -63), a: 26.6, b: 27.8, o: { cls: 'plain', stem: 30 } },
+  { id: 'l1', text: 'Aterro', p: pt(-2, -1), a: 23.9, b: 25.0, o: { cls: 'plain', stem: 30 } },
+  { id: 'l2', text: 'Argila mole', p: pt(3, -5.5), a: 24.4, b: 25.5, o: { cls: 'plain', stem: 30 } },
+  { id: 'l3', text: 'Areia compacta', p: pt(-2, -14.5), a: 25.0, b: 26.1, o: { cls: 'plain', stem: 30 } },
+  { id: 'l4', text: 'Argila rija', p: pt(3, -27), a: 25.5, b: 26.6, o: { cls: 'plain', stem: 30 } },
+  { id: 'l5', text: 'Solo residual', p: pt(-2, -45), a: 26.1, b: 27.3, o: { cls: 'plain', stem: 30 } },
+  { id: 'l6', text: 'Rocha', p: pt(3, -63), a: 26.6, b: 27.8, o: { cls: 'plain', stem: 30 } },
   { id: 'resist', text: 'Resistência medida', p: pt(B1.x + 5, -20), a: 27.4, b: 28.6, o: { cls: 'accent' } },
   // preparação
-  { id: 'dwall', text: 'Parede diafragma', p: [-19.4, -8, ZF], a: 29.3, b: 31.0, o: { cls: 'accent' } },
+  { id: 'dwall', text: 'Parede diafragma', p: [-19.4, -8, ZF], a: 29.3, b: 31.0, o: { cls: 'accent', dx: 120 } },
   { id: 'cava', text: 'Tirantes', p: [19, -7, 12], a: 31.2, b: 32.0, o: { cls: 'plain' } },
   // estaca da frente
   { id: 'perf', text: 'Perfuratriz', p: [6.75, 12, 11.25], a: 32.6, b: 34.2, o: { cls: 'accent' } },
@@ -125,11 +127,11 @@ export const LABELS = [
   { id: 'gaiola', text: 'Armadura de aço', p: [-5, 8, 10], a: 39.4, b: 40.9, o: { cls: 'accent' } },
   { id: 'gaiola2', text: 'Armadura de aço', p: [4, 4, 12], a: 41.1, b: 42.6, o: { cls: 'accent' } },
   { id: 'tremonha', text: 'Tubo tremonha', p: pt(hx, -16), a: 43.2, b: 44.6, o: { cls: 'plain' } },
-  { id: 'sobe', text: 'Concreto sobe e expulsa o fluido', p: pt(hx, -30), a: 43.9, b: 45.4, o: { cls: 'accent' } },
+  { id: 'sobe', text: 'Concreto sobe e expulsa o fluido', p: pt(hx, -22), a: 43.9, b: 45.4, o: { cls: 'accent' } },
   { id: 'estacas', text: 'Estacas', p: pt(-11.25, -30), a: 45.8, b: 47.4, o: { cls: 'accent' } },
   // cargas
-  { id: 'ponta', text: 'Resistência de ponta', p: pt(hx, -43.5), a: 53.8, b: 59.6, o: { cls: 'accent', dx: -150 } },
-  { id: 'lateral', text: 'Atrito lateral', p: pt(8.6, -24), a: 57.0, b: 59.6, o: { cls: 'plain', dx: 120 } },
+  { id: 'ponta', text: 'Resistência de ponta', p: pt(hx - 3, -43), a: 53.8, b: 57.4, o: { cls: 'accent', dx: -170, stem: 30 } },
+  { id: 'lateral', text: 'Atrito lateral', p: pt(8.6, -24), a: 57.6, b: 59.6, o: { cls: 'plain', dx: 120 } },
   // radier
   { id: 'magro', text: 'Concreto magro', p: [0, RAFT.lean, 6], a: 60.0, b: 61.0, o: { cls: 'plain' } },
   { id: 'malhas', text: 'Duas malhas de aço', p: [2, -11.5, 8], a: 61.2, b: 63.4, o: { cls: 'accent' } },
@@ -144,7 +146,7 @@ export const LABELS = [
   { id: 'pilar', text: 'Pilares', p: [15, 12, 15], a: 75.5, b: 76.6, o: { cls: 'plain' } },
   { id: 'viga', text: 'Vigas', p: [7.5, 18, 15], a: 76.1, b: 77.0, o: { cls: 'plain' } },
   { id: 'laje', text: 'Lajes', p: [-7.5, 20, 15], a: 76.7, b: 77.8, o: { cls: 'plain' } },
-  { id: 'nucleo', text: 'Núcleo', p: [0, 48, 6], a: 77.3, b: 79.4, o: { cls: 'accent' } },
+  { id: 'nucleo', text: 'Núcleo', p: [0, 24, 6], a: 77.3, b: 79.4, o: { cls: 'accent' } },
   // vento e oscilação
   { id: 'vento', text: 'Vento', p: [-40, 120, 0], a: 85.4, b: 87.6, o: { cls: 'accent' } },
   { id: 'alto', text: 'Mais forte no alto', p: [-24, 140, 0], a: 86.0, b: 87.8, o: { cls: 'plain' } },
@@ -154,7 +156,7 @@ export const LABELS = [
   { id: 'leitura', text: 'Leitura topográfica', p: [27.4, 1.7, 13.2], a: 98.6, b: 100.8, o: { cls: 'accent' } },
   { id: 'limite', text: 'Dentro do limite de projeto', p: [22.2, 6.5, ZF], a: 102.0, b: 105.4, o: { cls: 'good' } },
   // final
-  { id: 'radierF', text: 'Radier', p: [0, RAFT.top, ZF], a: 117.4, b: 119.9, o: { cls: 'accent' } },
-  { id: 'estacasF', text: 'Estacas', p: pt(-11.25, -34), a: 117.9, b: 119.9, o: { cls: 'accent' } }
+  { id: 'radierF', text: 'Radier', p: [0, RAFT.top, ZF], a: 117.3, b: 118.9, o: { cls: 'accent' } },
+  { id: 'estacasF', text: 'Estacas', p: pt(-11.25, -34), a: 117.7, b: 118.9, o: { cls: 'accent' } }
 ];
 void TOWER; void PILE;

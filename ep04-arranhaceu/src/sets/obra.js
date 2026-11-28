@@ -12,7 +12,7 @@ export const MODULES = ['terreno', 'cidade', 'sondagem', 'escavacao', 'estacas',
 /** céu de estúdio ao entardecer: azul-petróleo escuro em cima, faixa âmbar no horizonte; acompanha a câmera */
 function sky(THREE) {
   const R = 520, geo = new THREE.SphereGeometry(R, 48, 24), pa = geo.attributes.position, cols = [];
-  const top = new THREE.Color('#0b1a26'), mid = new THREE.Color('#24384a'), hor = new THREE.Color('#d98a4e'), low = new THREE.Color('#2a2220');
+  const top = new THREE.Color('#163450'), mid = new THREE.Color('#4a78a0'), hor = new THREE.Color('#f2a466'), low = new THREE.Color('#3a434e');
   const sunD = new THREE.Vector3(0.62, 0.16, 0.77).normalize(), v = new THREE.Vector3();
   for (let i = 0; i < pa.count; i++) {
     v.set(pa.getX(i), pa.getY(i), pa.getZ(i)).normalize();
