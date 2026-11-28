@@ -27,6 +27,7 @@ export function create(ctx) {
   const root = new THREE.Group(); root.name = 'escavacao'; scene.add(root);
   const lin = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a)));
   const io = L.ease.io, ss = L.sstep, fract = L.fract;
+  K.pools.forEach((p) => root.add(p.mesh));
   const DW = makeDwall(ctx, K); root.add(DW.root);
   const PL = makePlant(ctx, K); root.add(PL.root);
   shared.slurryHose = { ...PL.hoseP };          // ponto do mangote de alimentação na borda da cava (estacas emenda aqui)
@@ -93,12 +94,11 @@ export function create(ctx) {
   const cranes = ['A', 'B', 'C'].map((id) => {
     const c = MC.grabCrane(), g = MC.grab();
     root.add(c.root, g.root);
-    const cab = [0, 1, 2].map((i) => { const m = new THREE.Mesh(K.unitCyl, i === 2 ? K.MAT.hoseOr : K.MAT.cable); m.castShadow = i < 2; root.add(m); return m; });
     const heap = L.lathe([[1.7, 0], [1.3, 0.38], [0.6, 0.85], [0.001, 1.0]], Mt.soil('#5d6a63', { m: { flatShading: true } }), 12); root.add(heap);
     const hook = L.box(0.5, 0.7, 0.4, K.MAT.yellow, 0, 0, 0); root.add(hook);
     const ps = DW.panels.filter((p) => p.crane === id);
     const stops = ps.map((p) => ({ p, d0: p.dig[0], d1: p.hero ? p.pour[1] : p.dig[1], pos: p.c }));
-    return { id, c, g, cab, heap, hook, ps, stops, phase: id === 'A' ? 0 : id === 'B' ? 0.53 : 1.07 };
+    return { id, c, g, heap, hook, ps, stops, phase: id === 'A' ? 0 : id === 'B' ? 0.53 : 1.07 };
   });
   const [CA, CB, CC] = cranes;
   // eixo fixo e orientação de trabalho de cada guindaste
@@ -136,7 +136,7 @@ export function create(ctx) {
   function updCrane(cr, t, S, st) {
     const d = S.build.dwall, c = cr.c, g = cr.g;
     const on = st >= cr.arr[0] && st < cr.ex[1];
-    c.root.visible = g.root.visible = on; cr.cab.forEach((m) => { m.visible = on; }); cr.heap.visible = false; cr.hook.visible = false;
+    c.root.visible = g.root.visible = on; cr.heap.visible = false; cr.hook.visible = false;
     if (!on) return;
     let x, z, head, travel, slewW, working = null;
     const kin = lin(cr.arr[0], cr.arr[1], st), kout = lin(cr.ex[0], cr.ex[1], st);
@@ -197,10 +197,10 @@ export function create(ctx) {
     const hx = hang === 'grab' ? gx : -DW.XC, hz = hang === 'grab' ? gz : working.p.c;
     if (hang !== 'grab') { cr.hook.visible = true; cr.hook.position.set(hx, topY + 0.45, hz); }
     [-0.12, 0.12, 0.3].forEach((o, i) => {
-      const m = cr.cab[i]; m.visible = !(i === 2 && hang !== 'grab');
+      if (i === 2 && hang !== 'grab') return;
       _v.set(_t.x + o * 0.4, _t.y, _t.z); _w.set(hx + o * (i === 2 ? 1 : 0.6), topY + (i === 2 ? -0.2 : 0.1), hz);
       if (i === 2) { _v.set(_t.x, _t.y - 0.3, _t.z + 0.3); }
-      K.placeRod(m, _v, _w, i === 2 ? 0.05 : 0.03);
+      K.P.cable.add(K.rodMatrix(_v, _w, i === 2 ? 0.05 : 0.03), i === 2 ? '#d0641e' : '#2e3134');
     });
   }
 
@@ -384,7 +384,7 @@ export function create(ctx) {
   return {
     update(t, S, cam) {
       const st = S.st, b = S.build;
-      dustEm.length = 0;
+      dustEm.length = 0; K.poolsBegin();
       const fl = -DEPTH * b.excav;
       const zEnd = 10 + (ZI - 10) * lin(RM.p[0], RM.p[1], st);
       const rampOn = b.excav > 0 && lin(RM.p[0], RM.p[1], st) < 1;
@@ -404,6 +404,7 @@ export function create(ctx) {
       // poeira (escavadeiras, caçambas, caminhões na rampa); mais forte no fundo de areia
       const amt = (b.excav > 0 && b.excav < 1 ? 1 : 0) + (b.dwall > 0 && b.dwall < 1 ? 0.6 : 0) + (st > RM.p[0] && st < RM.p[1] ? 0.8 : 0);
       dust.update(t, cam, dustEm, Math.min(1, amt));
+      K.poolsEnd();
     }
   };
 }
