@@ -17,10 +17,23 @@ export function makeKit(L, Mt, shared) {
   };
   const up = new THREE.Vector3(0, 1, 0);
 
-  /** Funde as malhas de um grupo (sem pai) em uma malha por material (instâncias são mantidas). */
+  // classes de material com cor por vértice: cada máquina vira poucas malhas (tinta, metal, borracha, vidro)
+  const VC = {
+    paint: Mt.paint('#ffffff', { m: { vertexColors: true }, key: 'paintvc' }),
+    metal: Mt.steel('#ffffff', { m: { vertexColors: true }, key: 'steelvc' }),
+    rubber: Mt.rubber('#ffffff', { m: { vertexColors: true }, key: 'rubvc' })
+  };
+  const CLS = new Map();
+  ['yellow', 'yellow2', 'orange', 'red', 'white', 'blue', 'grey', 'green', 'dark', 'hazard', 'hoseOr'].forEach((k) => CLS.set(MAT[k], 'paint'));
+  ['steel', 'iron', 'galv', 'cable'].forEach((k) => CLS.set(MAT[k], 'metal'));
+  ['rubber', 'black', 'hose'].forEach((k) => CLS.set(MAT[k], 'rubber'));
+  const LAMPC = new Map([[MAT.lamp, '#fff4cf'], [MAT.tail, '#ff2a1a']]);
+  /** Funde as malhas de um grupo (sem pai) em uma malha por material (instâncias são mantidas).
+      Tintas, metais e borrachas viram 3 materiais com cor por vértice (menos draw calls). */
   function bake(src, o = {}) {
     src.updateMatrixWorld(true);
     const by = new Map(), out = new THREE.Group(), keep = [];
+    const col = new THREE.Color();
     src.traverse((m) => {
       if (m.isInstancedMesh) { keep.push(m); return; }
       if (!m.isMesh) return;
@@ -28,14 +41,37 @@ export function makeKit(L, Mt, shared) {
       Object.keys(g.attributes).forEach((k) => { if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); });
       if (!g.attributes.normal) g.computeVertexNormals();
       g.applyMatrix4(m.matrixWorld);
+      let mat = m.material, cls = o.vc === false ? null : CLS.get(mat);
+      if (o.vc !== false && LAMPC.has(mat)) { cls = 'paint'; col.set(LAMPC.get(mat)); }
+      else if (cls) col.copy(mat.color);
+      if (cls) { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = col.r; a[i * 3 + 1] = col.g; a[i * 3 + 2] = col.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); mat = VC[cls]; }
       const cast = o.cast ?? m.castShadow;
-      const key = m.material.uuid + (cast ? 1 : 0);
-      if (!by.has(key)) by.set(key, { m, cast, list: [] });
+      const key = mat.uuid + (cast ? 1 : 0);
+      if (!by.has(key)) by.set(key, { mat, cast, list: [] });
       by.get(key).list.push(g);
     });
-    by.forEach(({ m, cast, list }) => { const mm = new THREE.Mesh(BGU.mergeGeometries(list), m.material); mm.castShadow = cast; mm.receiveShadow = true; out.add(mm); });
+    by.forEach(({ mat, cast, list }) => { const mm = new THREE.Mesh(BGU.mergeGeometries(list), mat); mm.castShadow = cast; mm.receiveShadow = true; out.add(mm); });
     keep.forEach((m) => { const mw = m.matrixWorld.clone(); out.add(m); mw.decompose(m.position, m.quaternion, m.scale); });
     return out;
+  }
+  /** Pool de instâncias compartilhado (cilindros hidráulicos, cabos, rodas): begin() no início do quadro, add(matriz, cor), end() */
+  function pool(geo, mat, max, o = {}) {
+    const im = new THREE.InstancedMesh(geo, mat, max); im.count = 0; im.frustumCulled = false; im.castShadow = o.cast !== false; im.receiveShadow = true;
+    const Cc = new THREE.Color(); let n = 0;
+    for (let i = 0; i < max; i++) im.setColorAt(i, Cc.set('#ffffff'));
+    return {
+      mesh: im,
+      begin() { n = 0; },
+      add(m, color) { if (n >= max) return; im.setMatrixAt(n, m); im.setColorAt(n, Cc.set(color ?? '#ffffff')); n++; },
+      end() { im.count = n; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
+    };
+  }
+  const _ra = new THREE.Vector3(), _rq = new THREE.Quaternion(), _rs = new THREE.Vector3(), _rm = new THREE.Matrix4();
+  /** matriz de um cilindro unitário (altura 1, eixo y) entre a e b (mundo), raio r */
+  function rodMatrix(a, b, r) {
+    _ra.copy(b).sub(a); const len = Math.max(1e-4, _ra.length());
+    _rq.setFromUnitVectors(up, _ra.multiplyScalar(1 / len)); _rs.set(r, len, r);
+    return _rm.compose(_ra.copy(a).lerp(b, 0.5), _rq, _rs);
   }
   /** cilindro estático de a até b */
   function rod(a, b, r, m, seg = 8) {
@@ -108,5 +144,13 @@ export function makeKit(L, Mt, shared) {
   }
   /** hash determinístico 0..1 */
   const hash = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-  return { MAT, bake, rod, placeRod, unitCyl, tracks, route, hash, up };
+  const tyreGeo = new THREE.CylinderGeometry(0.54, 0.54, 0.4, 18); tyreGeo.rotateX(PI / 2);
+  const hubGeo = new THREE.CylinderGeometry(0.27, 0.27, 0.42, 10); hubGeo.rotateX(PI / 2);
+  const P = {
+    barrel: pool(unitCyl, VC.paint, 40), rod: pool(unitCyl, MAT.chrome, 40), cable: pool(new THREE.CylinderGeometry(1, 1, 1, 5), VC.rubber, 40, { cast: true }),
+    tyre: pool(tyreGeo, MAT.rubber, 80), hub: pool(hubGeo, MAT.galv, 60)
+  };
+  const pools = Object.values(P);
+  return { MAT, VC, bake, rod, placeRod, unitCyl, tracks, route, hash, up, P, pools, rodMatrix,
+    poolsBegin() { pools.forEach((p) => p.begin()); }, poolsEnd() { pools.forEach((p) => p.end()); } };
 }

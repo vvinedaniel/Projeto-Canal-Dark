@@ -5,7 +5,7 @@
 //   grabCrane()  guindaste de esteira com lança treliçada + clamshell hidráulico (caçamba de mandíbulas) para a parede diafragma
 //   hookTruck()  caminhão poliguindaste (roll-on/roll-off) que leva os módulos da central de fluido
 export function makeMachines(L, K, Mt) {
-  const { THREE } = L, { MAT, bake, placeRod, unitCyl, rod } = K;
+  const { THREE } = L, { MAT, bake, placeRod, unitCyl, rod, P: POOL, rodMatrix } = K;
   const PI = Math.PI;
   const rot2 = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
 
@@ -71,7 +71,7 @@ export function makeMachines(L, K, Mt) {
     for (let i = 0; i <= 14; i++) { const s = i / 14; back.push([1.35 * s, 0.66 * Math.sin(PI * s) * (1 - 0.25 * s) - 0.05 * s]); }
     for (let i = 14; i >= 0; i--) { const s = i / 14; inner.push([1.35 * s - 0.02, 0.66 * Math.sin(PI * s) * (1 - 0.25 * s) - 0.05 * s - 0.07]); }
     const bm = Mt.paint('#d99a12', { m: { side: THREE.DoubleSide } });
-    const shell = L.extrude([...back, ...inner], BW, bm); shell.position.z = -BW / 2; bk.add(shell);
+    const shell = L.extrude([...back, ...inner], BW, yel); void bm; shell.position.z = -BW / 2; bk.add(shell);
     [-BW / 2 - 0.02, BW / 2 - 0.02].forEach((z) => { const sp = L.extrude([...back, [0, -0.1]], 0.04, yel); sp.position.z = z; bk.add(sp); });
     bk.add(L.box(0.3, 0.05, BW + 0.04, MAT.iron, 1.25, -0.02, 0));
     for (let i = 0; i < 5; i++) { const z = -BW / 2 + 0.12 + i * ((BW - 0.24) / 4), th = L.cyl(0.0, 0.075, 0.28, MAT.iron, 1.48, 0.04, z, 4); th.rotation.z = -PI / 2; bk.add(th); }
@@ -80,13 +80,13 @@ export function makeMachines(L, K, Mt) {
     const dirtM = Mt.soil('#7b6a58', { m: { flatShading: true } });
     const dirt = L.sph(1, dirtM, 0.66, 0.18, 0); dirt.geometry = new THREE.IcosahedronGeometry(1, 1); dirt.scale.set(0.5, 0.24, 0.48); bucket.add(dirt);
     // cilindros: barril amarelo + haste cromada
-    const cyls = [];
-    const mk = (rb, rr) => { const b = new THREE.Mesh(unitCyl, yel), r = new THREE.Mesh(unitCyl, MAT.chrome); b.userData.r = rb; r.userData.r = rr; b.castShadow = r.castShadow = true; upper.add(b, r); return { b, r }; };
-    cyls.push(mk(0.12, 0.065), mk(0.12, 0.065), mk(0.105, 0.06), mk(0.09, 0.052));
+    const cyls = [[0.12, 0.065], [0.12, 0.065], [0.105, 0.06], [0.09, 0.052]];
+    const barCol = '#' + yel.color.getHexString();
     const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _m = new THREE.Vector3(), _n = new THREE.Vector3();
     function setCyl(c, ax, ay, bx, by, z, frac = 0.56) {
-      _a.set(ax, ay, z); _b.set(bx, by, z); _m.copy(_a).lerp(_b, frac); _n.copy(_m).lerp(_a, 0.12);
-      placeRod(c.b, _a, _m, c.b.userData.r); placeRod(c.r, _n, _b, c.r.userData.r);
+      _a.set(ax, ay, z); _b.set(bx, by, z); upper.localToWorld(_a); upper.localToWorld(_b);
+      _m.copy(_a).lerp(_b, frac); _n.copy(_m).lerp(_a, 0.12);
+      POOL.barrel.add(rodMatrix(_a, _m, c[0]), barCol); POOL.rod.add(rodMatrix(_n, _b, c[1]));
     }
     /** pose: slew (rad, relativo ao chassi), p = alvo do pino da caçamba [r, h] no plano da superestrutura, bucket = ângulo absoluto, load 0..1 */
     function pose(o) {
@@ -98,6 +98,7 @@ export function makeMachines(L, K, Mt) {
       const t1 = Math.atan2(dy, dx) + al, Bx = A[0] + L1 * Math.cos(t1), By = A[1] + L1 * Math.sin(t1);
       const t2 = Math.atan2(A[1] + dy - By, A[0] + dx - Bx), t3 = o.bucket ?? t2 - 1.2;
       boom.rotation.z = t1; arm.rotation.z = t2 - t1; bucket.rotation.z = t3 - t2;
+      root.updateMatrixWorld(true);
       const ld = o.load ?? 0; dirt.visible = ld > 0.02; dirt.scale.set(0.5, 0.24 * ld + 0.01, 0.48);
       const D = rot2(2.15, 0.32, t1), E = rot2(2.45, 1.52, t1), G = rot2(-0.62, 0.38, t2), Gp = rot2(0.5, 0.48, t2), Hb = rot2(-0.1, 0.34, t3);
       const Cx = Bx + L2 * Math.cos(t2), Cy = By + L2 * Math.sin(t2);
@@ -112,6 +113,17 @@ export function makeMachines(L, K, Mt) {
     return { root, lower, upper, pose, setTracks: tr.set, bucket, dirtM, A, reach: L1 + L2 };
   }
 
+  /** rodas (pneus e cubos) no pool compartilhado: devolve fn(ângulo) que escreve as instâncias do quadro */
+  function wheelSet(root, list) {
+    const M = new THREE.Matrix4(), Rz = new THREE.Matrix4(), T = new THREE.Matrix4(), H = new THREE.Matrix4();
+    return (ang) => {
+      root.updateMatrixWorld(true); Rz.makeRotationZ(-ang);
+      for (const [x, z] of list) {
+        T.makeTranslation(x, 0.54, z); M.multiplyMatrices(root.matrixWorld, T).multiply(Rz); POOL.tyre.add(M); POOL.hub.add(H.copy(M).multiply(T.makeTranslation(0, 0, Math.sign(z) * 0.01)));
+        if (x < 0) { T.makeTranslation(x, 0.54, z - Math.sign(z) * 0.41); M.multiplyMatrices(root.matrixWorld, T).multiply(Rz); POOL.tyre.add(M); }
+      }
+    };
+  }
   /* =================== CAMINHÃO BASCULANTE =================== */
   function dumpTruck(o = {}) {
     const root = new THREE.Group(), cabM = o.cab ?? MAT.white, bodyM = o.body ?? MAT.orange;
@@ -130,15 +142,7 @@ export function makeMachines(L, K, Mt) {
     s.add(L.cyl(0.08, 0.08, 1.7, MAT.galv, 2.5, 2.35, 1.02, 10));
     s.add(L.rbox(0.95, 0.52, 0.52, 0.1, MAT.galv, 2.15, 0.96, -1.12));
     [-1.27, 1.27].forEach((z) => s.add(L.box(1.0, 0.05, 0.3, MAT.black, 3.4, 1.15, z * 0.95)));
-    const tyre = new THREE.CylinderGeometry(0.54, 0.54, 0.4, 20); tyre.rotateX(PI / 2);
-    const hub = new THREE.CylinderGeometry(0.27, 0.27, 0.42, 10); hub.rotateX(PI / 2);
-    const wheels = [];
-    [[3.42, 1.02], [3.42, -1.02], [-1.4, 1.04], [-1.4, -1.04], [-2.82, 1.04], [-2.82, -1.04]].forEach(([x, z]) => {
-      const w = new THREE.Group(); w.position.set(x, 0.54, z);
-      w.add(L.mesh(tyre, MAT.rubber, 0, 0, 0), L.mesh(hub, MAT.galv, 0, 0, Math.sign(z) * 0.01));
-      if (x < 0) w.add(L.mesh(tyre, MAT.rubber, 0, 0, -Math.sign(z) * 0.41));
-      root.add(w); wheels.push(w);
-    });
+    const wheels = wheelSet(root, [[3.42, 1.02], [3.42, -1.02], [-1.4, 1.04], [-1.4, -1.04], [-2.82, 1.04], [-2.82, -1.04]]);
     [3.42, -2.1].forEach((x) => s.add(L.box(x > 0 ? 1.35 : 2.7, 0.08, 2.55, MAT.black, x, 1.2, 0)));
     s.add(L.box(0.2, 0.5, 0.06, MAT.tail, -4.0, 0.9, 1.0), L.box(0.2, 0.5, 0.06, MAT.tail, -4.0, 0.9, -1.0));
     root.add(bake(s));
@@ -159,7 +163,7 @@ export function makeMachines(L, K, Mt) {
     return {
       root, loadM,
       /** dist = distância percorrida (gira as rodas), load 0..1, tilt (rad) */
-      set(dist, ld, tilt = 0) { wheels.forEach((w) => { w.rotation.z = -dist / RW; }); load.visible = ld > 0.02; load.scale.set(2.75, 0.15 + 0.95 * ld, 1.12); load.position.y = 0.12 + 0.55 * ld; bed.rotation.z = tilt; }
+      set(dist, ld, tilt = 0) { wheels(dist / RW); load.visible = ld > 0.02; load.scale.set(2.75, 0.15 + 0.95 * ld, 1.12); load.position.y = 0.12 + 0.55 * ld; bed.rotation.z = tilt; }
     };
   }
 
@@ -207,23 +211,25 @@ export function makeMachines(L, K, Mt) {
     for (let i = 0; i < 4; i++) { const th = L.box(0.1, 0.22, 0.12, MAT.iron, -0.24 + i * 0.16, -1.52, -0.2); jg.add(th); }
     jg.add(L.box(T * 0.9, 0.16, 0.16, MAT.iron, 0, -0.06, 0.95));                                // olhal do cilindro
     const jawBaked = bake(jg);
-    const jaws = [1, -1].map((s) => { const p = new THREE.Group(); p.position.set(0, 0.62, s * 0.3); const j = jawBaked.clone(); j.scale.z = s; p.add(j); root.add(p); return p; });
+    const jawIM = jawBaked.children.map((m) => { const im = new THREE.InstancedMesh(m.geometry, m.material, 2); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; root.add(im); return im; });
+    const JO = new THREE.Object3D();
     const dirtM = Mt.soil('#7b6a58', { m: { flatShading: true } });
     const dirt = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), dirtM); dirt.position.set(0, -0.15, 0); dirt.scale.set(0.34, 0.55, 1.05); root.add(dirt);
-    const cyl = [0, 1].map(() => { const b = new THREE.Mesh(unitCyl, MAT.yellow2), r = new THREE.Mesh(unitCyl, MAT.chrome); root.add(b, r); return { b, r }; });
-    const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _m = new THREE.Vector3();
+    const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _m = new THREE.Vector3(), _n = new THREE.Vector3();
     /** a = abertura (0 fechada .. 1 aberta), load 0..1 */
     function set(a, load = 0) {
       const ang = a * 0.75;
-      jaws[0].rotation.x = -ang; jaws[1].rotation.x = ang;
+      root.updateMatrixWorld(true);
       [1, -1].forEach((s, i) => {
+        JO.position.set(0, 0.62, s * 0.3); JO.rotation.set(-s * ang, 0, 0); JO.scale.set(1, 1, s); JO.updateMatrix();
+        jawIM.forEach((im) => im.setMatrixAt(i, JO.matrix));
         const zz = s * (0.3 + 0.95 * Math.cos(ang) + 0.06 * Math.sin(ang)), yj = 0.62 - 0.06 * Math.cos(ang) + 0.95 * Math.sin(ang);
-        _a.set(0, 2.7, s * 0.5); _b.set(0, yj, zz); _m.copy(_a).lerp(_b, 0.55);
-        placeRod(cyl[i].b, _a, _m, 0.11); placeRod(cyl[i].r, _m.clone().lerp(_a, 0.1), _b, 0.06);
+        _a.set(0, 2.7, s * 0.5); _b.set(0, yj, zz); root.localToWorld(_a); root.localToWorld(_b); _m.copy(_a).lerp(_b, 0.55); _n.copy(_m).lerp(_a, 0.1);
+        POOL.barrel.add(rodMatrix(_a, _m, 0.11), '#f0b72a'); POOL.rod.add(rodMatrix(_n, _b, 0.06));
       });
+      jawIM.forEach((im) => { im.instanceMatrix.needsUpdate = true; });
       dirt.visible = load > 0.05 && a < 0.4; dirt.scale.set(0.34, 0.5 * load + 0.05, 1.05);
     }
-    set(0);
     L.shadows(root);
     return { root, set, dirtM, H: 5.7 };
   }
@@ -267,18 +273,17 @@ export function makeMachines(L, K, Mt) {
     const boom = new THREE.Group(); boom.position.set(FOOT[0], FOOT[1], 0); upper.add(boom);
     boom.add(latticeBoom());
     // pendentes (do pórtico à cabeça da lança): hastes dinâmicas
-    const pend = [0, 1].map(() => { const m = new THREE.Mesh(unitCyl, MAT.cable); m.castShadow = true; upper.add(m); return m; });
+
     const _t = new THREE.Vector3(), _g = new THREE.Vector3();
     /** luff (ângulo da lança, rad). Devolve o alcance horizontal e a altura da roldana de ponta (plano da superestrutura) */
     function setBoom(phi) {
-      boom.rotation.z = phi;
+      boom.rotation.z = phi; root.updateMatrixWorld(true);
       const tx = FOOT[0] + (LB + 0.45) * Math.cos(phi), ty = FOOT[1] + (LB + 0.45) * Math.sin(phi);
-      [-0.35, 0.35].forEach((z, i) => { _t.set(FOOT[0] + (LB - 0.2) * Math.cos(phi) - 0.5 * Math.sin(phi), FOOT[1] + (LB - 0.2) * Math.sin(phi) + 0.5 * Math.cos(phi), z); _g.set(G1[0], G1[1] + 0.25, z); placeRod(pend[i], _g, _t, 0.035); });
+      [-0.35, 0.35].forEach((z, i) => { _t.set(FOOT[0] + (LB - 0.2) * Math.cos(phi) - 0.5 * Math.sin(phi), FOOT[1] + (LB - 0.2) * Math.sin(phi) + 0.5 * Math.cos(phi), z); _g.set(G1[0], G1[1] + 0.25, z); upper.localToWorld(_t); upper.localToWorld(_g); POOL.cable.add(rodMatrix(_g, _t, 0.035), '#3a3d40'); void i; });
       return { r: tx, h: ty };
     }
     /** ângulo da lança para que a roldana fique a um alcance r (plano da superestrutura) */
     const phiFor = (r) => Math.acos(Math.min(0.95, Math.max(0.05, (r - FOOT[0]) / (LB + 0.45))));
-    setBoom(1.3);
     const tipLocal = (phi, out) => out.set(FOOT[0] + (LB + 0.45) * Math.cos(phi), FOOT[1] + (LB + 0.45) * Math.sin(phi) - 0.55, 0);
     L.shadows(root);
     return { root, lower, upper, setTracks: tr.set, setBoom, phiFor, tipLocal, foot: FOOT, LB };
@@ -299,12 +304,7 @@ export function makeMachines(L, K, Mt) {
     s.add(L.rbox(1.25, 0.18, 2.36, 0.06, MAT.blue, 3.38, 3.08, 0));
     s.add(L.box(0.3, 0.14, 1.4, MAT.lamp, 3.4, 3.22, 0));
     s.add(L.cyl(0.08, 0.08, 1.7, MAT.galv, 2.5, 2.35, 1.02, 10));
-    const tyre = new THREE.CylinderGeometry(0.54, 0.54, 0.4, 20); tyre.rotateX(PI / 2);
-    const wheels = [];
-    [[3.42, 1.02], [3.42, -1.02], [-1.6, 1.04], [-1.6, -1.04], [-3.0, 1.04], [-3.0, -1.04]].forEach(([x, z]) => {
-      const w = new THREE.Group(); w.position.set(x, 0.54, z); w.add(L.mesh(tyre, MAT.rubber)); if (x < 0) w.add(L.mesh(tyre, MAT.rubber, 0, 0, -Math.sign(z) * 0.41));
-      w.add(L.cyl(0.27, 0.27, 0.42, MAT.galv, 0, 0, 0, 10).rotateX(PI / 2)); root.add(w); wheels.push(w);
-    });
+    const wheels = wheelSet(root, [[3.42, 1.02], [3.42, -1.02], [-1.6, 1.04], [-1.6, -1.04], [-3.0, 1.04], [-3.0, -1.04]]);
     s.add(L.box(0.2, 0.5, 0.06, MAT.tail, -4.4, 0.9, 1.0), L.box(0.2, 0.5, 0.06, MAT.tail, -4.4, 0.9, -1.0));
     root.add(bake(s));
     // quadro basculante (trilhos) com o braço em L e o gancho; articulado no rolete traseiro
@@ -321,7 +321,7 @@ export function makeMachines(L, K, Mt) {
     const RW = 0.54;
     return {
       root, frame, bedLocal: new THREE.Vector3(-4.4 + 3.2, 1.38, 0),
-      set(dist, tilt = 0) { wheels.forEach((w) => { w.rotation.z = -dist / RW; }); frame.rotation.z = tilt; }
+      set(dist, tilt = 0) { frame.rotation.z = tilt; wheels(dist / RW); }
     };
   }
   return { excavator, dumpTruck, grabCrane, grab, hookTruck };
