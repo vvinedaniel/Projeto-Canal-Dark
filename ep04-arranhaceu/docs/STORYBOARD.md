@@ -12,6 +12,12 @@ arranha-céu no centro. **Corte frontal do terreno** (como nos Ep. 02/03) mostra
 `docs/CIENCIA.md`), com o subsolo, as estacas e o radier em meia seção. O prédio tem um **lado em corte/raio-x**
 para mostrar núcleo, pilares e lajes até a cobertura. Escala exagerada só no que precisa ler no celular.
 
+Referências do cliente (`docs/REFERENCIAS.md`): bloco de solo com camadas nítidas; estacas **mais densas e mais
+longas sob o núcleo** (comprimentos variados, sem cotas reais); núcleo subindo à frente das lajes com **plataforma
+trepante amarela**; sequência da estaca escavada camisa → kelly → fluido estabilizante → gaiola içada por guindaste de
+esteira → tremonha deslocando a lama; subsolo com contenção e pilares nascendo no radier; operários para dar escala;
+luz de fim de tarde.
+
 ## Quadro a quadro
 | Etapa | Tempo (s) | Narração | O que muda na tela |
 |---|---|---|---|
