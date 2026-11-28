@@ -37,7 +37,7 @@ export function create(ctx) {
   const plazaIdx = trees.map((p, i) => (p.kind === 'plaza' ? i : -1)).filter((i) => i >= 0);
 
   // estatística (teste isolado: ?mods=...): triângulos e malhas do módulo
-  if (ctx.q && ctx.q.has('mods')) { let tri = 0, dc = 0; root.traverse((o) => { if (!o.isMesh) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; tri += n * (o.isInstancedMesh ? o.count : 1); dc++; }); console.log('[cidade] malhas', dc, 'triângulos', Math.round(tri), 'janelas', blds.count.windows); }
+  if (ctx.q && ctx.q.has('mods')) { let tri = 0, dc = 0; root.traverse((o) => { if (!o.isMesh) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; tri += n * (o.isInstancedMesh ? o.count : 1); dc++; }); const rw = P.makeWorker({ pose: 'point', rig: true }), w1 = P.makeWorker({ pose: 'clipboard' }); console.log('[cidade] rig', Object.keys(rw.userData.joints).join(','), 'operário tris', w1.userData.tris); console.log('[cidade] malhas', dc, 'triângulos', Math.round(tri), 'janelas', blds.count.windows); }
   return {
     update(t, S, cam) {
       streets.update(t, S); blds.update(t, S); site.update(t, S, cam); traffic.update(t, S, cam); demo.update(t, S, cam);

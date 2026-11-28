@@ -147,7 +147,7 @@ export function buildBuildings(ctx, K, specsExtra = []) {
   /* ---------- quadras (posições fixas; fronts = fachadas para a rua) ---------- */
   const SPECS = [
     // quadra A (esquerda, frente): o prédio da simulação (Lo.DEMO) fica na face — módulo demo
-    { id: 'A1', x0: -68, x1: -57, z0: -28, z1: -17, floors: 12, type: 'res', col: '#d9cbb2', front: '-z', front2: '+x' },
+    { id: 'A1', x0: -68, x1: -57, z0: -28, z1: -17, floors: 12, type: 'res', col: '#9fb0b8', front: '-z', front2: '+x' },
     { id: 'A2', x0: -55, x1: -47, z0: -28, z1: -19, floors: 4, type: 'mixed', col: '#e3c9a6', front: '+x', front2: '-z' },
     { id: 'A3', x0: -68, x1: -47, z0: -14.5, z1: -1.5, floors: 7, type: 'office', front: '+x', band: '#3a4046' },
     // quadra B (direita, frente)
@@ -207,7 +207,7 @@ export function buildBuildings(ctx, K, specsExtra = []) {
   frameIM.castShadow = false; frameIM.receiveShadow = true; root.add(frameIM);
   // luzes acesas (entardecer): quadros emissivos na frente do vidro
   const litIM = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), lits.length);
-  const LC = [new THREE.Color('#ffc978'), new THREE.Color('#ffe0ad'), new THREE.Color('#fff2d8'), new THREE.Color('#d6e6ff')];
+  const LC = [new THREE.Color('#ffa94a'), new THREE.Color('#ffc472'), new THREE.Color('#ffdca0'), new THREE.Color('#bcd6ff')];
   lits.forEach((l, i) => { litIM.setMatrixAt(i, l.m); litIM.setColorAt(i, LC[Math.min(3, Math.floor(l.c * 4))].clone().multiplyScalar(1.3 + 0.6 * ((i * 37) % 7) / 7)); });
   litIM.castShadow = litIM.receiveShadow = false; litIM.renderOrder = 4; root.add(litIM);
   return {

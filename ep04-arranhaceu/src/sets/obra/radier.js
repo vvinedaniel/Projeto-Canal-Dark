@@ -15,7 +15,7 @@ export function create(ctx) {
   const site = new THREE.Group(); site.name = 'radier-site'; scene.add(site);
   const lin = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a)));
   const ss = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
-  const ZERO = new THREE.Matrix4().makeScale(0, 0, 0), _M = new THREE.Matrix4();
+  const ZERO = new THREE.Matrix4().makeScale(0, 0, 0), _M = new THREE.Matrix4(), qFlip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
 
   /* ---------- concreto magro (lastro) com furos nas cabeças das estacas ---------- */
   const LX = 18.6, LZ0 = -18.6, leanH = R.bot - R.lean - 0.02;
@@ -56,7 +56,7 @@ export function create(ctx) {
   const cured = L.box(R.x1 - R.x0, R.top - R.bot, ZF - R.z0, Mt.concrete('#b5b0a6'), 0, (R.top + R.bot) / 2, (ZF + R.z0) / 2); root.add(cured);
   const curedC = new THREE.Color('#b5b0a6'), darkC = new THREE.Color('#5f5c57');
   // lâmina d'água de cura (brilho de molhado)
-  const film = new THREE.Mesh(new THREE.PlaneGeometry(R.x1 - R.x0, ZF - R.z0), new THREE.MeshPhysicalMaterial({ color: '#7d93a0', roughness: 0.04, metalness: 0.1, clearcoat: 1, transparent: true, opacity: 0.5, depthWrite: false }));
+  const film = new THREE.Mesh(new THREE.PlaneGeometry(R.x1 - R.x0, ZF - R.z0), new THREE.MeshPhysicalMaterial({ color: '#596066', roughness: 0.03, metalness: 0.2, clearcoat: 1, transparent: true, opacity: 0.4, depthWrite: false }));
   film.rotation.x = -Math.PI / 2; film.position.set(0, R.top + 0.015, (ZF + R.z0) / 2); film.renderOrder = 5; root.add(film);
   // mantas de cura (faixas que desenrolam de trás para a frente) + rolos
   const NB = 18, bw = (R.x1 - R.x0) / NB;
@@ -92,7 +92,8 @@ export function create(ctx) {
   const segC = [{ p: PB, u0: 0, u1: 1, a: 2.62, b: 3.0, rev: true }, { p: PB, u0: 1, u1: 0, a: 3.55, b: 3.95, rev: true }];
 
   function layers(pr) {
-    return LW.map(([a, b], i) => { const p = lin(a, b, pr); return { p, xf: R.x0 + (R.x1 - R.x0) * p, y0: R.bot + i * LH, y1: R.bot + (i + 1) * LH }; });
+    // camadas em vaivém: 0 e 2 da esquerda para a direita, 1 da direita para a esquerda (a bomba não "salta")
+    return LW.map(([a, b], i) => { const p = lin(a, b, pr), dir = i % 2 ? -1 : 1; return { p, dir, xf: dir > 0 ? R.x0 + (R.x1 - R.x0) * p : R.x1 - (R.x1 - R.x0) * p, y0: R.bot + i * LH, y1: R.bot + (i + 1) * LH }; });
   }
 
   function update(t, S) {
@@ -112,9 +113,14 @@ export function create(ctx) {
     if (showLayers) {
       Ls.forEach((ly, i) => {
         if (ly.p <= 0) { body.setMatrixAt(i, ZERO); wedge.setMatrixAt(i, ZERO); return; }
-        const wl = Math.min(2.2, R.x1 - ly.xf);
-        _M.compose(new THREE.Vector3(R.x0, ly.y0, R.z0), new THREE.Quaternion(), new THREE.Vector3(Math.max(0.01, ly.xf - R.x0), LH - 0.005 * (2 - i), ZF - R.z0)); body.setMatrixAt(i, _M);
-        if (wl > 0.02) { _M.compose(new THREE.Vector3(ly.xf, ly.y0, R.z0), new THREE.Quaternion(), new THREE.Vector3(wl, LH - 0.005 * (2 - i), ZF - R.z0)); wedge.setMatrixAt(i, _M); } else wedge.setMatrixAt(i, ZERO);
+        const hh = LH - 0.005 * (2 - i), fwd = ly.dir > 0, wl = Math.min(2.2, fwd ? R.x1 - ly.xf : ly.xf - R.x0);
+        const x0 = fwd ? R.x0 : ly.xf, len = Math.max(0.01, fwd ? ly.xf - R.x0 : R.x1 - ly.xf);
+        _M.compose(new THREE.Vector3(x0, ly.y0, R.z0), new THREE.Quaternion(), new THREE.Vector3(len, hh, ZF - R.z0)); body.setMatrixAt(i, _M);
+        if (wl > 0.02) {
+          if (fwd) _M.compose(new THREE.Vector3(ly.xf, ly.y0, R.z0), new THREE.Quaternion(), new THREE.Vector3(wl, hh, ZF - R.z0));
+          else _M.compose(new THREE.Vector3(ly.xf, ly.y0, ZF), qFlip, new THREE.Vector3(wl, hh, ZF - R.z0));
+          wedge.setMatrixAt(i, _M);
+        } else wedge.setMatrixAt(i, ZERO);
       });
       body.instanceMatrix.needsUpdate = wedge.instanceMatrix.needsUpdate = true;
     }
@@ -122,7 +128,7 @@ export function create(ctx) {
     // durante "o radier distribui" o concreto escurece um pouco para as setas lerem melhor
     cured.material.color.copy(curedC).lerp(darkC, 0.55 * S.dist.a);
     film.visible = B.raftCure > 0 && B.basement < 0.05;
-    film.material.opacity = 0.55 * ss(B.raftCure / 0.15) * (1 - 0.6 * ss((B.raftCure - 0.5) / 0.5));
+    film.material.opacity = 0.42 * ss(B.raftCure / 0.15) * (1 - 0.6 * ss((B.raftCure - 0.5) / 0.5));
     // mantas: desenrolam na cura (0.3..0.95); recolhidas quando começa o subsolo
     const bOn = B.raftCure > 0.3 && B.basement < 0.12;
     blanket.visible = rolls.visible = bOn;
@@ -144,8 +150,8 @@ export function create(ctx) {
     let hoseEnd = null, act = null;
     for (let i = Ls.length - 1; i >= 0; i--) if (Ls[i].p > 0 && (Ls[i].p < 1 || i === Ls.length - 1)) { act = { ...Ls[i], i }; break; }
     if (!act) act = { ...Ls[0], i: 0, xf: R.x0 };
-    const zt = Math.max(R.z0 + 1.5, Math.min(ZF - 1.2, 0.5 + 13.5 * Math.sin(t * 0.7 + act.i * 1.3)));
-    const tx = Math.max(R.x0 + 0.8, act.xf - 0.8), target = [tx, act.y1 + 0.25, zt];
+    const zt = Math.max(R.z0 + 1.5, Math.min(ZF - 1.2, 0.5 + 13.5 * Math.sin(t * 0.7)));
+    const tx = Math.max(R.x0 + 0.8, Math.min(R.x1 - 0.8, act.xf - 0.8 * act.dir)), target = [tx, act.y1 + 0.25, zt];
     if (onP) {
       const d = K.drive(segP, r); TR.pump.position.set(d.x, 0, d.z); TR.pump.rotation.y = d.yaw;
       const out = r < 3 ? lin(1.0, 1.4, r) : 1 - lin(3.45, 3.6, r), unf = r < 3 ? lin(1.3, 2.08, r) : 1 - lin(3.0, 3.45, r);
@@ -180,9 +186,9 @@ export function create(ctx) {
       W.push({ x: 15.5, y: yTop, z: 12.5, h: -0.8, pose: 'stand' });
     } else if (pr > 0 && pr < 1) {
       vibOn = true;
-      const xv = Math.max(R.x0 + 1, act.xf - 2.4);
-      [zt - 6.5, zt + 6.5, zt - 13].forEach((z, k) => { const zc = Math.max(R.z0 + 1, Math.min(ZF - 1.0, z)); W.push({ x: xv - k * 1.2, y: yTop, z: zc, h: Math.PI / 2, pose: 'vibr', ph: k * 2 }); });
-      if (hoseEnd) W.push({ x: target[0] - 1.1, y: yTop, z: target[2] + 0.4, h: Math.PI / 2, pose: 'guide' });
+      const xv = Math.max(R.x0 + 1, Math.min(R.x1 - 1, act.xf - 2.4 * act.dir));
+      [zt - 6.5, zt + 6.5, zt - 13].forEach((z, k) => { const zc = Math.max(R.z0 + 1, Math.min(ZF - 1.0, z)); W.push({ x: xv - k * 1.2 * act.dir, y: yTop, z: zc, h: act.dir * Math.PI / 2, pose: 'vibr', ph: k * 2 }); });
+      if (hoseEnd) W.push({ x: target[0] - 1.1 * act.dir, y: yTop, z: target[2] + 0.4, h: act.dir * Math.PI / 2, pose: 'guide' });
       if (Ls[2].p > 0.12) { scr = true; const xs = Ls[2].xf - 4 + Math.sin(t * 2.4) * 0.4; W.push({ x: xs - 0.6, y: R.top, z: -4.3, h: Math.PI / 2, pose: 'bend' }, { x: xs - 0.6, y: R.top, z: 4.3, h: Math.PI / 2, pose: 'bend' }); screed.position.set(xs + 0.25, R.top + 0.1, 0); }
     } else if (B.raftCure > 0 && B.raftCure < 1) {
       W.push({ x: 9, y: R.top, z: 9, h: -0.6, pose: 'stand' });

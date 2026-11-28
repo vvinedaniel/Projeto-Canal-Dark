@@ -300,6 +300,7 @@ export async function create(ctx) {
     settle.visible = true;
     // ---------- brilho ----------
     GLOW.uGlowA.value = Math.min(1, S.glow * 5); GLOW.uGlowY.value = CAGE_TOP + 0.5 - S.glow * (CAGE_TOP - (-50));
+    { const gx = Math.min(1, S.glow * 4) * 0.75; [mConc, mConcB, mWet].forEach((m) => Mt.xray(m, gx, 0.3)); }   // concreto translúcido: armaduras acesas à mostra (ref. 17)
     // ---------- estacas do time-lapse ----------
     let ib = 0, ifr = 0, ih = 0, ibar = 0, ihoop = 0;
     const holeCount = [0, 0, 0, 0, 0, 0].map(() => 0);

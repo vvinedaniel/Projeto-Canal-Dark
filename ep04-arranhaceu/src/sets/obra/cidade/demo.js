@@ -58,7 +58,7 @@ export function buildDemo(ctx, K) {
   add(conc, Mt.concrete('#ffffff', { m: { vertexColors: true } })); add(reb, M.metal, { cast: false });
   add(body, M.wall); add(metal, M.metal);
   const glassIM = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), M.glassWin, wins.length); wins.forEach((m, i) => glassIM.setMatrixAt(i, m)); bld.add(glassIM);
-  const litIM = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd59a').multiplyScalar(1.5), transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), lits.length);
+  const litIM = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb458').multiplyScalar(1.5), transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), lits.length);
   lits.forEach((m, i) => litIM.setMatrixAt(i, m)); litIM.renderOrder = 4; bld.add(litIM);
 
   /* ---------- fissuras (aparecem com o recalque diferencial) ---------- */

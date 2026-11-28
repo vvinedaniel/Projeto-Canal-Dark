@@ -25,6 +25,7 @@ export function create(ctx) {
   const PI = Math.PI, ZF = Lo.ZF;
   const K = makeKit(L, Mt, shared), MC = makeMachines(L, K, Mt);
   const root = new THREE.Group(); root.name = 'escavacao'; scene.add(root);
+  if (typeof window !== 'undefined') window.__escRoot = root;   // diagnóstico (contagem de malhas)
   const lin = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a)));
   const io = L.ease.io, ss = L.sstep, fract = L.fract;
   K.pools.forEach((p) => root.add(p.mesh));
