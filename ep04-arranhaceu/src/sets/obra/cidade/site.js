@@ -98,7 +98,7 @@ export function buildSite(ctx, K, P) {
   for (let i = 0; i <= 3; i++) misc.add(G.box(0.2, 1.2, BZ[1] - BZ[0]), '#a9a49b', TM(BX[0] + i * bw, 0.17 + 0.6, (BZ[0] + BZ[1]) / 2));
   misc.add(G.box(BX[1] - BX[0], 1.2, 0.2), '#a9a49b', TM((BX[0] + BX[1]) / 2, 0.17 + 0.6, BZ[0]));
   const piles = new Merge();
-  [['#cfae78', 1.25], ['#8e8f8c', 1.1], ['#a9a39a', 0.95]].forEach(([c, h], i) => piles.add(G.cone ? G.cone : new THREE.ConeGeometry(1.5, h, 12, 2), c, TM(BX[0] + (i + 0.5) * bw, 0.17 + h / 2, (BZ[0] + BZ[1]) / 2 - 0.2, 0, i, 0, 1.0, 1, 1.05)));
+  [['#cfae78', 1.25], ['#8e8f8c', 1.1], ['#a9a39a', 0.95]].forEach(([c, h], i) => piles.add(G.cone ? G.cone : new THREE.ConeGeometry(1.3, h, 12, 2), c, TM(BX[0] + (i + 0.5) * bw, 0.17 + h / 2, (BZ[0] + BZ[1]) / 2 - 0.2, 0, i, 0, 1.0, 1, 1.05)));
   // vergalhões: três feixes de barras de 12 m sobre pontaletes de madeira + barras dobradas
   const reb = new Merge(), RX = 19.6, RZ0 = LOT.z0 + 1.2;
   for (let f = 0; f < 3; f++) for (let b = 0; b < 22; b++) { const x = RX + f * 1.1 + (b % 6) * 0.08 - 0.2, y = 0.17 + 0.2 + Math.floor(b / 6) * 0.06; reb.add(G.box(0.032, 0.032, 12), '#7a4a30', TM(x, y, RZ0 + 6 + (b % 3) * 0.05)); }

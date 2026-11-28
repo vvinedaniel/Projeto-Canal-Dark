@@ -236,9 +236,11 @@ export function create(ctx) {
       // limpeza do lote: mato e entulho somem com a frente da limpeza
       const clear = b.clear;
       tuftMesh.visible = clear < 0.999;
+      if (!tuftMesh.visible) for (const v of U.uTPatch.value) v.w = 0;
       if (tuftMesh.visible) {
         // capim pisado nas áreas de trabalho (shared.groundPatches: {x, z, r, from, to} em tempo da história)
         const P = (shared.groundPatches || []).map((g) => ({ ...g, a: ss(g.from, g.from + 0.5, st) * (1 - ss(g.to - 0.3, g.to, st)) })).filter((g) => g.a > 0.001);
+        for (let i = 0; i < 4; i++) { const g = P[i]; U.uTPatch.value[i].set(g ? g.x : 0, g ? g.z : 0, g ? g.r : 0, g ? g.a : 0); }
         tufts.forEach((p, i) => {
           const k = 1 - clearK(p.x, p.nz, clear);
           let tr = 0; for (const g of P) tr = Math.max(tr, g.a * ss(g.r + 0.8, g.r - 1.2, Math.hypot(p.x - g.x, p.z - g.z)));

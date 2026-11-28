@@ -46,6 +46,7 @@ export function makeUniforms(Lo, C) {
     uTNA: { value: 0 }, uTNAy: { value: Lo.NA }, uTNAc: { value: col('#4fb4ff') },
     uTLens: { value: lens },
     // topo
+    uTPatch: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) },
     uTClear: { value: 0 }, uTFinish: { value: 0 }, uTExc: { value: 0 }, uTPitCol: { value: col('#7b6a58') }
   };
 }
@@ -212,6 +213,7 @@ ${GLSL_CONTACT}
 export function topMaterial(Mt, U, Lo, o = {}) {
   const m = Mt.soil('#ffffff', { key: 'ttop', scale: 5, bump: 0.6 });
   const head = `
+uniform vec4 uTPatch[4];
 uniform sampler2D tSGrain, tSPebA; uniform float uTClear, uTFinish, uTExc; uniform vec3 uTPitCol;
 float tSeg(vec2 p, vec2 a, vec2 b, out float along) { vec2 ab = b - a; float h = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0); along = h * length(ab); return length(p - a - ab * h); }
 float tTrack(vec2 p, vec2 a, vec2 b) {   // par de esteiras (bitola 3,4 m, sapatas 0,8 m, garras a cada 0,3 m)
@@ -239,7 +241,10 @@ float tTrack(vec2 p, vec2 a, vec2 b) {   // par de esteiras (bitola 3,4 m, sapat
   float gm = smoothstep(0.42, 0.62, big * 0.8 + texture2D(tSGrain, p.xz * 0.09 + 0.2).r * 0.45 + 0.12 * sgr - 0.12);
   vec3 grass = mix(SRGB(vec3(0.33, 0.35, 0.17)), SRGB(vec3(0.55, 0.48, 0.27)), smoothstep(0.4, 0.8, texture2D(tSGrain, p.xz * 0.07).r));
   grass *= 0.75 + 0.5 * sgr;
-  c = mix(c, grass, gm * 0.92 * (1.0 - cleared));
+  float trod = 0.0;   // capim pisado nas áreas de trabalho: mais seco e ralo
+  for (int i = 0; i < 4; i++) { vec4 g = uTPatch[i]; if (g.w > 0.0) trod = max(trod, g.w * smoothstep(g.z + 0.8, g.z - 1.2, length(p.xz - g.xy))); }
+  grass = mix(grass, SRGB(vec3(0.56, 0.49, 0.32)) * (0.8 + 0.4 * sgr), 0.7 * trod);
+  c = mix(c, grass, gm * 0.92 * (1.0 - cleared) * (1.0 - 0.45 * trod));
   // marcas de esteira depois da limpeza
   float tr = 0.0;
 #ifdef T_PIT

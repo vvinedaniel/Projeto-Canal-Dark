@@ -126,7 +126,8 @@ export function buildPanels(ctx, root) {
   /* ---------- minigruas de instalação (frente e lateral direita) + rack de módulos no andar de cima ---------- */
   const yel = Mt.paint('#f0b323'), dark = Mt.steel('#3b4046'), cableM = Mt.steel('#2a2d31', { m: { roughness: 0.5 } });
   const modG = new THREE.PlaneGeometry(GW, GH).translate(0, SPAN + GH / 2, 0.005);
-  const plainGlass = () => { const m = Mt.facadeGlass(shared, '#6a8a9c'); return m; };
+  const filmM = new THREE.MeshStandardMaterial({ color: '#6fc2c4', roughness: 0.35, metalness: 0.1, side: THREE.DoubleSide });   // película protetora azul-esverdeada do módulo novo
+  const plainGlass = () => filmM;
   function miniCrane() {
     const g = new THREE.Group();
     const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
