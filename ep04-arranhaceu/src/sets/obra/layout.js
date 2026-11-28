@@ -93,7 +93,9 @@ for (let iz = 0; iz < 8; iz++) for (let ix = 0; ix < 8; ix++) {
 export const HERO_PILE = PILE.list.find((p) => p.ix === 5 && p.iz === 7);    // x = 6,75, z = ZF
 /** ordem de execução das outras estacas no time-lapse (0..1 por estaca): da frente para trás, alternando */
 export const PILE_ORDER = PILE.list.filter((p) => p !== HERO_PILE)
-  .sort((a, b) => (b.iz - a.iz) || (Math.abs(a.x - HERO_PILE.x) - Math.abs(b.x - HERO_PILE.x)));
+  .sort((a, b) => (underRamp(a) - underRamp(b)) || (b.iz - a.iz) || (Math.abs(a.x - HERO_PILE.x) - Math.abs(b.x - HERO_PILE.x)));
+// estacas sob a rampa provisória (x 11–19, z até 10) ficam por último no time-lapse
+function underRamp(p) { return p.ix >= 6 && p.iz <= 5 ? 1 : 0; }
 
 /* ---------- radier ---------- */
 export const RAFT = { x0: -18, x1: 18, z0: -18, z1: ZF, bot: -13.0, top: -10.0, lean: -13.5, cover: 0.075,

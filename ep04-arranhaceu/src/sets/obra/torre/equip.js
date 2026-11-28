@@ -186,10 +186,10 @@ export function buildEquipment(ctx, root, sceneRoot, M, st) {
         pump.children[3].position.x = 0.15 * Math.sin(t * 5.2);                         // pistões trabalhando
       }
       /* ---- elevador de cremalheira ---- */
-      const hoistOn = kS >= 3 && B.craneOff < 0.75;
+      const hoistOn = kS >= 3 && S.st < 94.4;   // integrador: retirado antes do recalque (95 s)
       hoist.visible = hoistOn;
       if (hoistOn) {
-        const shrink = lin(0.3, 0.75, B.craneOff), Hh = Math.max(3, (Lo.levelY(Math.min(40, kS)) + 4) * (1 - shrink));
+        const shrink = lin(92.6, 94.4, S.st), Hh = Math.max(3, (Lo.levelY(Math.min(40, kS)) + 4) * (1 - shrink));
         const n = Math.min(hosts, Math.ceil(Hh / 1.5)); mastIM.count = n;
         for (let i = 0; i < n; i++) setI(mastIM, i, St.swayDx(S, i * 1.5), i * 1.5, 0);
         let m = 0; for (let y = 9; y < Hh - 2 && m < 20; y += 10.5) setI(tieIM, m++, St.swayDx(S, y), y, 0); tieIM.count = m;

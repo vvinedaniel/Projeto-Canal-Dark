@@ -41,7 +41,7 @@ export function builds(st) {
     sondGone: lin(28.0, 29.0, st),       // equipamento de sondagem sai do lote
     // preparação
     clear: lin(28.6, 29.4, st),          // limpeza do lote (mato some, tapume completo, portão)
-    dwall: lin(28.9, 30.4, st),          // parede diafragma, painel a painel (guia → escavação sob lama → armadura → concreto)
+    dwall: lin(28.7, 30.8, st),          // parede diafragma, painel a painel (guia → escavação sob lama → armadura → concreto)
     excav: lin(29.6, 31.9, st),          // escavação da cava: profundidade = excav · (0 − PIT.bottom) (o terreno lê isto)
     lean0: lin(31.6, 32.1, st),          // regularização do fundo da cava (brita / plataforma de trabalho)
     // estacas
@@ -60,7 +60,7 @@ export function builds(st) {
     crane: lin(69.4, 71.0, st),          // grua montada (base, mastro em seções, giratória, lança, contralança, lastro)
     basement: lin(70.5, 72.6, st),       // pilares e lajes do subsolo (B2→B1→térreo), escadas
     floors: lkeys([[71.6, 0], [73.0, 1], [79.5, 6], [83.0, 30], [84.6, 40]], st),   // nº de LAJES prontas (0..40), com fração
-    core: lkeys([[70.6, 0], [72.6, 4], [79.5, 10], [83.0, 34], [84.4, 41]], st),    // nº de pavimentos do núcleo (à frente das lajes)
+    core: lkeys([[72.0, 0], [72.9, 3], [79.5, 10], [83.0, 34], [84.4, 41]], st),    // nº de pavimentos do núcleo (à frente das lajes)
     cols: lkeys([[71.2, 0], [72.8, 2], [79.5, 7], [83.0, 31], [84.6, 40]], st),     // pilares (um pavimento à frente da laje)
     crown: lin(84.2, 86.0, st),          // coroamento, casa de máquinas, para-raios
     facade: lkeys([[79.6, 0], [82.0, 3], [84.6, 16], [96.0, 33], [107.6, 40]], st), // pavimentos com fachada de vidro
@@ -123,7 +123,7 @@ export function state(t) {
   S.wind = { a: pulse(t, 83.6, 94.9, 0.6, 0.5), gust: ss(84.4, 86.8, t) };
   // oscilação controlada (MOVIMENTO EXAGERADO PARA VISUALIZAÇÃO): deslocamento do topo, em metros na maquete
   S.sway = { a: pulse(t, 87.8, 95.0, 0.6, 0.7), top: 0 };
-  S.sway.top = S.sway.a * 2.4 * Math.sin((t - 87.8) * 1.6) * (0.65 + 0.35 * Math.sin((t - 87.8) * 0.37));
+  S.sway.top = S.sway.a * 4.5 * Math.sin((t - 87.8) * 1.6) * (0.65 + 0.35 * Math.sin((t - 87.8) * 0.37));
   // recalque (EXAGERADO): o conjunto torre+radier+estacas desce um pouco e para; pinos lidos; faixa "limite de projeto"
   S.settle = { a: pulse(t, 95.0, 105.8, 0.5, 0.5), dy: -0.9 * keys([[95.6, 0], [100.8, 1]], t) * (1 - ss(105.8, 106.8, t)),
     pins: ss(96.2, 97.0, t), read: ss(98.2, 99.4, t), limit: ss(101.4, 102.4, t) };
