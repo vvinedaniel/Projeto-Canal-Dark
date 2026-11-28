@@ -106,14 +106,14 @@ export function buildFinish(ctx, settleRoot, sceneRoot, panels) {
     lobby, plaza,
     update(t, S) {
       const f = S.build.finish, L = S.build.lights;
-      lobby.visible = f > 0.001; plaza.visible = f > 0.001 && S.window < 0.01;   // janela de raio-x do terreno (r = 29,5·S.window): praça some
+      lobby.visible = f > 0.001; plaza.visible = f > 0.001 && S.window < 0.6;   // janela de raio-x do terreno (r = 29,5·S.window): praça some
       if (!lobby.visible) return;
       // vitrine: painel a painel (0–0,45), forro/caixilhos junto
       glass.count = Math.floor(panes.length * ss(0, 0.45, f) + 1e-6);
       lobbyFrame.visible = f > 0.02;
       door.visible = f > 0.3; wings.rotation.y = t * 0.6;
       // marquise: avança da fachada para fora (0,25–0,6)
-      const mk = ss(0.25, 0.6, f); marq.visible = mk > 0.001 && S.window < 0.01; marq.scale.set(Math.max(0.001, mk), 1, 1);
+      const mk = ss(0.25, 0.6, f); marq.visible = mk > 0.001 && S.window < 0.5; marq.scale.set(Math.max(0.001, mk), 1, 1);
       // piso: placas assentadas da torre para fora (0,1–0,75)
       tile.count = Math.floor(tiles.length * ss(0.1, 0.75, f) + 1e-6);
       // floreiras sobem, árvores crescem (0,5–1)

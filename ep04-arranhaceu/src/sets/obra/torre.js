@@ -12,6 +12,7 @@ export function create(ctx) {
   const { THREE, scene, settle, Mt, shared } = ctx;
   const M = {
     concrete: Mt.concrete('#aaa59b'),
+    bslab: Mt.concrete('#aaa59b', { key: 'bslab' }),
     coreConc: Mt.concrete('#9d988e', { key: 'core' }),
     wet: Mt.wetConcrete('#77746d'),
     steel: Mt.steel('#7a8088'),

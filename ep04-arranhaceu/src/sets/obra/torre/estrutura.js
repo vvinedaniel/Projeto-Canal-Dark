@@ -36,8 +36,8 @@ export function buildStructure(ctx, root, M) {
 
   /* ---------- subsolo (ordem de obra: núcleo B2, pilares B2, laje B1, rampa B1→B2, pilares B1, núcleo B1, laje térrea, rampa) ---------- */
   const B = Lo.BASEMENT, RX = [-18, 18], RZ = [-18, Lo.ZF];
-  const mb = new Merge();
-  const pieceMarks = () => mb.mark();
+  const mb = new Merge(), mbs = new Merge();   // mbs: lajes do subsolo (ficam em raio-x na janela circular do terreno)
+  const pieceMarks = () => { mb.mark(); mbs.mark(); };
   const ramp = (x0, x1, za, ya, zb, yb) => {
     const len = Math.hypot(zb - za, yb - ya), ang = Math.atan2(yb - ya, zb - za);
     mb.box(x1 - x0, 0.3, len, (x0 + x1) / 2, (ya + yb) / 2 - 0.15, (za + zb) / 2, -ang, 0, 0); pieceMarks();
@@ -48,7 +48,7 @@ export function buildStructure(ctx, root, M) {
     coreSeg(mb, y0, y1, false); pieceMarks();
     for (const [x, z] of colPts) { const [cx, cz] = colAt(x, z, 1.3); mb.bounds(cx - 0.65, cx + 0.65, y0, y1 - 0.3, cz - 0.65, cz + 0.65); pieceMarks(); }
   };
-  const bSlab = (y, holes) => { for (const r of rectCells(RX[0], RX[1], RZ[0], RZ[1], holes)) { mb.bounds(r[0], r[1], y - 0.3, y, r[2], r[3]); pieceMarks(); } };
+  const bSlab = (y, holes) => { for (const r of rectCells(RX[0], RX[1], RZ[0], RZ[1], holes)) { mbs.bounds(r[0], r[1], y - 0.3, y, r[2], r[3]); pieceMarks(); } };
   bLevel(B.levels[0], B.levels[1]);
   bSlab(B.levels[1], [[-6, 6, -6, 6], [15.7, 18, -17, 3]]);
   ramp(15.7, 18, -17, B.levels[1], 3, B.levels[0]);
@@ -56,6 +56,7 @@ export function buildStructure(ctx, root, M) {
   bSlab(B.ground, [[-6, 6, -6, 6], [-18, -15.7, -17, 3]]);
   ramp(-18, -15.7, -17, B.ground, 3, B.levels[1]);
   const basement = L.mesh(mb.geometry(), M.concrete); root.add(basement);
+  const bslabs = L.mesh(mbs.geometry(), M.bslab); root.add(bslabs);
 
   /* ---------- pavimentos: lajes (1..40), pilares (1..40), núcleo (1..41) ---------- */
   const ms = new Merge(), mc = new Merge(), mk = new Merge();
@@ -81,7 +82,7 @@ export function buildStructure(ctx, root, M) {
   mrs.cyl(0.08, 0.14, 8, 3, 154, 4.5, 6); mrs.cyl(0.25, 0.25, 0.4, 3, 150.2, 4.5, 8); mrs.cyl(0.05, 0.05, 4, -4, 152, -4, 6);
   for (const [x, z] of [[-11, -10], [10.5, 10.5]]) for (let i = -1; i <= 1; i += 2) mrs.cyl(0.55, 0.55, 0.3, x + i * 1.1, R + 2.35, z, 12);
   const crownS = L.mesh(mrs.geometry(), M.steel); root.add(crownS);
-  for (const o of [basement, slabs, cols, core, crownC, crownS]) { L.shadows(o); o.frustumCulled = false; }
+  for (const o of [basement, bslabs, slabs, cols, core, crownC, crownS]) { L.shadows(o); o.frustumCulled = false; }
 
   const bends = [slabs, cols, core, crownC, crownS].map((o) => bender(o, St));
 
@@ -89,7 +90,8 @@ export function buildStructure(ctx, root, M) {
     colPts, colAt, coreY, slabFn: slab,
     update(t, S) {
       const b = S.build;
-      reveal(basement, b.basement * (basement.geometry.userData.marks.length - 1));
+      const nb = b.basement * (basement.geometry.userData.marks.length - 1); reveal(basement, nb); reveal(bslabs, nb);
+      ctx.Mt.xray(M.bslab, S.window, 0.06); bslabs.castShadow = S.window < 0.01;
       reveal(slabs, Math.floor(b.floors + 1e-6));
       reveal(cols, Math.floor(b.cols + 0.25 + 1e-6));       // concreto do pilar aparece no fim da etapa (fc > 0.75)
       reveal(core, Math.floor(b.core + 1e-6));
