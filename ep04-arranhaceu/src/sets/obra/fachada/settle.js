@@ -54,9 +54,11 @@ export function buildSettle(ctx, sceneRoot, settleRoot) {
   const headG = new THREE.SphereGeometry(0.1, 12, 8);
   const pins = [];
   const addPin = (x, z, nx, nz, hero) => pins.push({ x, z, nx, nz, hero });
-  for (const x of T.colsX) addPin(x, T.z1 + cs, 0, 1, false);                       // face frontal dos pilares da frente
-  for (const z of T.colsZ.slice(0, -1)) addPin(T.x1 + cs, z, 1, 0, false);           // face lateral dos pilares da direita
-  const HERO = { x: T.x1 + cs, z: T.z1 - 0.3 }; addPin(HERO.x, HERO.z, 1, 0, true);  // pino principal: canto frente-direita
+  // pilares de periferia por dentro da laje (face externa em ±15): centro pelo colAt da torre, se houver
+  const colAt = ctx.shared.tower?.colAt || ((x, z, sz) => [Math.abs(x) > T.x1 - 1e-3 ? Math.sign(x) * (T.x1 - sz / 2) : x, Math.abs(z) > T.z1 - 1e-3 ? Math.sign(z) * (T.z1 - sz / 2) : z]);
+  for (const x of T.colsX) addPin(colAt(x, T.z1, 2 * cs)[0], T.z1, 0, 1, false);          // face frontal dos pilares da frente
+  for (const z of T.colsZ.slice(0, -1)) addPin(T.x1, colAt(T.x1, z, 2 * cs)[1], 1, 0, false); // face lateral dos pilares da direita
+  const HERO = { x: T.x1, z: colAt(T.x1, T.z1, 2 * cs)[1] }; addPin(HERO.x, HERO.z, 1, 0, true);  // pino principal: pilar do canto, face +x  // pino principal: canto frente-direita
   const pinM = new THREE.InstancedMesh(pinG, steel, pins.length), pinH = new THREE.InstancedMesh(headG, brass, pins.length);
   const haloM = new THREE.MeshBasicMaterial({ color: Lo.COL.load, transparent: true, depthWrite: false, toneMapped: false });
   const halo = new THREE.InstancedMesh(new THREE.TorusGeometry(0.28, 0.035, 6, 24), haloM, pins.length);

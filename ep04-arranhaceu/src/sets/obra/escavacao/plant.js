@@ -7,7 +7,7 @@
 // diafragma, até a vala do painel herói.
 export function makePlant(ctx, K) {
   const { L, THREE } = ctx, { MAT, bake, rod } = K;
-  const PI = Math.PI, PX = -28.6;
+  const PI = Math.PI, PX = -28.75;
   const root = new THREE.Group(); root.name = 'slurryPlant';
   const units = [];
 
@@ -102,9 +102,9 @@ export function makePlant(ctx, K) {
   /* ---------- mangotes ---------- */
   const hoseP = { x: -18.75, y: 0.32, z: -2.0 }, retP = { x: -18.75, y: 0.32, z: -0.8 };
   const mkHose = (pts, r, m) => { const h = L.tube(pts, r, m, 80, 8); h.castShadow = true; root.add(h); return h; };
-  const supply = mkHose([[-26.85, 0.75, -9.8], [-26.2, 0.15, -9.2], [-23.5, 0.12, -6.0], [-21.2, 0.12, -3.0], [-20.2, 0.14, -2.2], [-19.6, 0.5, -2.0], [hoseP.x, hoseP.y, hoseP.z]], 0.11, MAT.hose);
-  const ret = mkHose([[-26.9, 0.7, -7.5], [-26.0, 0.15, -6.0], [-23.0, 0.12, -2.4], [-20.4, 0.14, -0.9], [-19.6, 0.5, -0.8], [retP.x, retP.y, retP.z]], 0.11, MAT.hoseOr);
-  const heroHose = mkHose([[-26.85, 0.75, -9.8], [-25.6, 0.12, -8.8], [-21.6, 0.12, -6.2], [-21.5, 0.12, 8.6], [-21.2, 0.13, 10.8], [-20.3, 0.45, 11.3], [-19.6, 0.4, 11.5], [-19.4, 0.1, 11.6]], 0.1, MAT.hose);
+  const supply = mkHose([[-27.0, 0.75, -9.8], [-26.2, 0.15, -9.2], [-23.5, 0.12, -6.0], [-21.2, 0.12, -3.0], [-20.2, 0.14, -2.2], [-19.6, 0.5, -2.0], [hoseP.x, hoseP.y, hoseP.z]], 0.11, MAT.hose);
+  const ret = mkHose([[-27.1, 0.7, -7.5], [-26.0, 0.15, -6.0], [-23.0, 0.12, -2.4], [-20.4, 0.14, -0.9], [-19.6, 0.5, -0.8], [retP.x, retP.y, retP.z]], 0.11, MAT.hoseOr);
+  const heroHose = mkHose([[-27.0, 0.75, -9.8], [-26.6, 0.12, -8.6], [-26.5, 0.12, 6.0], [-26.0, 0.12, 8.8], [-23.0, 0.12, 9.1], [-20.6, 0.12, 9.4], [-20.35, 0.14, 10.8], [-20.1, 0.45, 11.4], [-19.6, 0.4, 11.5], [-19.4, 0.1, 11.6]], 0.1, MAT.hose);
   // conectores de engate rápido nas pontas (para o módulo estacas emendar)
   const cp = L.cyl(0.15, 0.15, 0.3, MAT.steel, hoseP.x, hoseP.y, hoseP.z, 10); cp.rotation.z = PI / 2; root.add(cp);
   const cr = L.cyl(0.15, 0.15, 0.3, MAT.steel, retP.x, retP.y, retP.z, 10); cr.rotation.z = PI / 2; root.add(cr);

@@ -60,7 +60,7 @@ export function buildTraffic(ctx, K, P, streets) {
   const wheelMat = Mt.rubber('#ffffff', { m: { vertexColors: true, clippingPlanes: clip } });
 
   /* ---------- rotas ---------- */
-  const lane = { tE: tc + 1.75, tW: tc - 1.75, eN: ec + 1.25, eS: ec - 1.25, dN: dc + 1.25, dS: dc - 1.25 };
+  const lane = { tE: tc + 2.45, tW: tc - 0.85, tB: tc - 3.3, eN: ec + 1.25, eS: ec - 1.25, dN: dc + 1.25, dS: dc - 1.25 };
   function path(pts, R = 3) {
     const P3 = pts.map(([x, z]) => new THREE.Vector3(x, HA, z)), cp = new THREE.CurvePath();
     let prev = P3[0];
@@ -74,19 +74,35 @@ export function buildTraffic(ctx, K, P, streets) {
   }
   const X0 = -76, X1 = 76, Zb = -86, Zf = ZF + 6;
   const R = {
-    E: path([[X0, lane.tE], [X1, lane.tE]]), W: path([[X1, lane.tW], [X0, lane.tW]]),
+    E: path([[X0, lane.tE], [X1, lane.tE]]), W: path([[X1, lane.tW], [X0, lane.tW]]), B: path([[X1, lane.tB], [X0, lane.tB]]),
     SE: path([[lane.eS, Zb], [lane.eS, lane.tE], [X1, lane.tE]], 3.5), WN: path([[X1, lane.tW], [lane.dN, lane.tW], [lane.dN, Zb]], 3.5),
     SW: path([[lane.dS, Zb], [lane.dS, lane.tW], [X0, lane.tW]], 3.5), EN: path([[X0, lane.tE], [lane.eN, lane.tE], [lane.eN, Zb]], 3.5),
     FN: path([[lane.eN, Zf], [lane.eN, lane.tE], [X1, lane.tE]], 2.5), WF: path([[X1, lane.tW], [lane.dS, lane.tW], [lane.dS, Zf]], 2.5)
   };
   const COLS = ['#c8333a', '#2f6aa6', '#e8e6e0', '#3a4149', '#f2f0ea', '#5a6470', '#8a8f96', '#1f2328', '#b5651d', '#d9d4c8', '#2f9e6a', '#7a1f24'];
   // { r: rota, type, v (m/s), off (s), stop: [s_parada, duração] }
-  const MOVING = [
-    { r: 'E', type: 'sedan', v: 8, off: 0 }, { r: 'E', type: 'suv', v: 8, off: 9 }, { r: 'E', type: 'truck', v: 7, off: 15 },
-    { r: 'W', type: 'bus', v: 6.5, off: 2, stop: [75 + 7 - 6, 6] }, { r: 'W', type: 'sedan', v: 8, off: 8 }, { r: 'W', type: 'sedan', v: 8, off: 16 },
-    { r: 'SE', type: 'suv', v: 7.5, off: 5 }, { r: 'WN', type: 'sedan', v: 7.5, off: 3 }, { r: 'SW', type: 'sedan', v: 7.5, off: 12 },
-    { r: 'EN', type: 'suv', v: 7.5, off: 20 }, { r: 'FN', type: 'sedan', v: 7, off: 6 }, { r: 'WF', type: 'suv', v: 7, off: 13 }, { r: 'E', type: 'sedan', v: 8, off: 22 }
-  ];
+  // ciclo comum a todos (30 s) e mesma velocidade: veículos que dividem uma faixa nunca se sobrepõem (fases separadas)
+  const CYC = 30, VV = 7.5;
+  const MOVING = [{ r: 'B', type: 'bus', v: 6.5, off: 2, stop: [76 + 7 - 6, 6] }];
+  const TY = ['sedan', 'suv', 'sedan', 'truck', 'sedan', 'suv', 'sedan'];
+  // tempo (mod CYC) em que cada rota passa por pontos de controle das faixas compartilhadas
+  const sAtX = (r, x, z) => { let best = 1e9, bs = 0; for (let i = 0; i <= 400; i++) { const p = r.c.getPointAt(i / 400); const d = Math.hypot(p.x - x, p.z - z); if (d < best) { best = d; bs = i / 400 * r.len; } } return best < 1.5 ? bs : null; };
+  const CHK = [[-55, lane.tE], [0, lane.tE], [55, lane.tW], [0, lane.tW], [ec, -60], [dc, -60]];
+  const plan = [['E', 4], ['W', 4], ['SE', 2], ['WN', 2], ['SW', 2], ['EN', 2], ['FN', 2], ['WF', 2]];
+  const placed = [];   // { k: índice do ponto, ph }
+  plan.forEach(([r, n], ri) => {
+    const pass = CHK.map(([x, z]) => sAtX(R[r], x, z));
+    for (let i = 0; i < n; i++) {
+      let off = (i / n) * CYC + ri * 1.9;
+      for (let tries = 0; tries < 60; tries++) {
+        const phs = pass.map((s, k) => (s == null ? null : { k, ph: ((((s + 15) / VV - off) % CYC) + CYC) % CYC }));
+        const bad = phs.some((q) => q && placed.some((o) => o.k === q.k && Math.min(Math.abs(o.ph - q.ph), CYC - Math.abs(o.ph - q.ph)) < 1.6));
+        if (!bad) { phs.forEach((q) => q && placed.push(q)); break; }
+        off += 0.55;
+      }
+      MOVING.push({ r, type: TY[(ri * 3 + i) % TY.length], v: VV, off, cyc: CYC });
+    }
+  });
   // estacionados junto ao meio-fio das ruas laterais (inclusive diante da simulação e do lote)
   const PARKED = [];
   [[ST.esq.x0 + 1.1, 'S'], [ST.esq.x1 - 1.1, 'N'], [ST.dir.x0 + 1.1, 'S'], [ST.dir.x1 - 1.1, 'N']].forEach(([x, d], k) => {
@@ -120,7 +136,7 @@ export function buildTraffic(ctx, K, P, streets) {
   PARKED.forEach((v) => place(v, TM(v.x, HA, v.z, 0, v.ry, 0), 0));
   /** distância percorrida (com parada no ponto, se houver): função pura de t */
   function dist(v, len, t) {
-    const travel = (len + 30) / v.v, stopT = v.stop ? v.stop[1] : 0, cyc = travel + stopT + 4;
+    const travel = (len + 30) / v.v, stopT = v.stop ? v.stop[1] : 0, cyc = v.cyc ?? travel + stopT + 4;
     const tau = (((t + v.off) % cyc) + cyc) % cyc;
     if (!v.stop) return Math.min(tau * v.v, len + 30) - 15;
     const s0 = v.stop[0] + 15, ta = s0 / v.v;

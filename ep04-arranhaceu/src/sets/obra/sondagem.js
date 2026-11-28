@@ -223,8 +223,13 @@ export function create(ctx) {
         if (i >= 3) cap = ss(0.9 + (i - 3) * 0.04, 0.94 + (i - 3) * 0.04, D.spt23);
         return { grow, cap, sink: ss(0, 1, B.clear) };
       });
-      bench.set({ show: active && r >= 0.5, nSamples: nS, openSoil: active && nS >= 1 && gone < 0.3 ? lastLayer.color : null, cores: lin(21.25, 22.6, S.st), marks });
-      if (bench.root.visible) bench.root.position.y = -0.0;
+      bench.set({ show: active && r >= 0.5 && gone < 0.5, nSamples: nS, openSoil: active && nS >= 1 && gone < 0.3 ? lastLayer.color : null, cores: lin(21.25, 22.6, S.st), marks });
+      if (bench.root.visible) {             // a bancada com as caixas sai da carroceria e volta para ela na saída
+        const onT = truckLocal(truck.slots.boxes).add(V(0, -0.8, 0)), fin = V(-17.6, 0, 12.3);
+        const kb = gone >= 0.4 ? 1 - lin(0.4, 0.5, gone) : lin(0.5, 0.62, r);
+        bench.root.position.copy(kb >= 1 ? fin : arc(onT, fin, kb, 1.0));
+        bench.root.rotation.y = (1 - kb) * (truck.root.rotation.y - PI);
+      }
 
       /* ---- tripé 2: furos 2 e 3 em time-lapse ---- */
       const p2 = D.spt23, H2p = V(H2.x, 0, H2.z), H3p = V(H3.x, 0, H3.z);

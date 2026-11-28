@@ -26,7 +26,7 @@ export function buildStreets(ctx, K) {
   const lineX = (x0, x1, z, w, col) => mark.add(G.box(x1 - x0, 0.006, w), col, TM((x0 + x1) / 2, Y, z));
   const lineZ = (z0, z1, x, w, col) => mark.add(G.box(w, 0.006, z1 - z0), col, TM(x, Y, (z0 + z1) / 2));
   const tc = (T.z0 + T.z1) / 2, ec = (E.x0 + E.x1) / 2, dc = (D.x0 + D.x1) / 2;
-  [[T.x0, E.x0 - 3.2], [E.x1 + 3.2, D.x0 - 3.2], [D.x1 + 3.2, T.x1]].forEach(([a, b]) => { lineX(a, b, tc - 0.12, 0.12, yel); lineX(a, b, tc + 0.12, 0.12, yel); });
+  [[T.x0, E.x0 - 3.2], [E.x1 + 3.2, D.x0 - 3.2], [D.x1 + 3.2, T.x1]].forEach(([a, b]) => { lineX(a, b, tc + 0.28, 0.12, yel); lineX(a, b, tc + 0.52, 0.12, yel); for (let x = a; x < b - 1; x += 4) lineX(x, Math.min(x + 2, b), tc - 2.05, 0.15, wht); });
   [E, D].forEach((s) => { const c = (s.x0 + s.x1) / 2; [[s.z0, T.z0 - 3.2], [T.z1 + 3.2, s.z1]].forEach(([a, b]) => { lineZ(a, b, c - 0.12, 0.12, yel); lineZ(a, b, c + 0.12, 0.12, yel); }); });
   // bordas brancas tracejadas (estacionamento) nas ruas laterais
   [E, D].forEach((s) => [s.x0 + 2.2, s.x1 - 2.2].forEach((x) => { for (let z = T.z1 + 4; z < s.z1 - 1; z += 6) lineZ(z, Math.min(z + 3, s.z1), x, 0.1, wht); }));
@@ -39,7 +39,7 @@ export function buildStreets(ctx, K) {
     mark.add(G.box(0.3, 0.006, 4.3), wht, TM(s.x0 - 3.55, Y, tc + 2.2)); mark.add(G.box(0.3, 0.006, 4.3), wht, TM(s.x1 + 3.55, Y, tc - 2.2));
   });
   // ponto de ônibus: faixa amarela e "ÔNIBUS" não (sem texto): retângulo tracejado
-  for (let x = -14; x < 0; x += 2) lineX(x, x + 1, T.z0 + 0.5, 0.15, yel);
+  for (let x = -14; x < 0; x += 2) lineX(x, x + 1, T.z0 + 0.3, 0.15, yel);
 
   /* ---------- calçadas, meio-fio, quadras ---------- */
   const CURB = '#a7a299', WALK = '#bdb6aa', WALK2 = '#b2ab9f';

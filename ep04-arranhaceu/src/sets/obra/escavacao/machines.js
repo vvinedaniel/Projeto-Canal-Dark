@@ -243,12 +243,12 @@ export function makeMachines(L, K, Mt) {
     const tr = K.tracks({ XC: 2.45, R: 0.55, zs: [-1.75, 1.75], w: 0.92 }); lower.add(tr.mesh);
     const upper = new THREE.Group(); upper.position.y = 1.56; root.add(upper);
     const ug = new THREE.Group();
-    ug.add(L.rbox(6.4, 0.5, 3.2, 0.08, MAT.red, -0.6, 0.25, 0));
-    ug.add(L.rbox(3.6, 2.1, 2.5, 0.12, MAT.white, -1.5, 1.55, -0.3));                              // casa de máquinas
-    for (let i = 0; i < 6; i++) ug.add(L.box(0.08, 1.2, 0.03, MAT.dark, -2.9 + i * 0.32, 1.6, 0.97));   // venezianas
-    ug.add(L.rbox(1.1, 2.3, 3.3, 0.12, MAT.red, -4.15, 1.4, 0));                                    // contrapeso
-    for (let i = 0; i < 4; i++) ug.add(L.box(1.14, 0.04, 3.34, MAT.dark, -4.15, 0.5 + i * 0.55, 0));
-    ug.add(L.box(0.05, 0.1, 2.6, MAT.hazard, -4.72, 1.8, 0));
+    ug.add(L.rbox(5.9, 0.5, 3.2, 0.08, MAT.red, -0.45, 0.25, 0));
+    ug.add(L.rbox(2.9, 2.1, 2.5, 0.12, MAT.white, -1.1, 1.55, -0.3));                              // casa de máquinas
+    for (let i = 0; i < 6; i++) ug.add(L.box(0.08, 1.2, 0.03, MAT.dark, -2.2 + i * 0.32, 1.6, 0.97));   // venezianas
+    ug.add(L.rbox(0.9, 2.3, 3.3, 0.12, MAT.red, -3.0, 1.4, 0));                                    // contrapeso
+    for (let i = 0; i < 4; i++) ug.add(L.box(0.94, 0.04, 3.34, MAT.dark, -3.0, 0.5 + i * 0.55, 0));
+    ug.add(L.box(0.05, 0.1, 2.6, MAT.hazard, -3.47, 1.8, 0));
     // cabine (lado direito da lança)
     ug.add(L.rbox(1.7, 2.0, 1.05, 0.08, MAT.white, 1.5, 1.45, 1.05));
     ug.add(L.box(0.03, 1.1, 0.9, MAT.glass, 2.36, 1.75, 1.05), L.box(1.4, 1.1, 0.03, MAT.glass, 1.45, 1.75, 1.585));
@@ -258,11 +258,11 @@ export function makeMachines(L, K, Mt) {
     ug.add(L.cyl(0.62, 0.62, 0.54, MAT.hoseOr, 0.1, 1.55, -1.35, 20).rotateX(PI / 2));
     ug.add(L.cyl(0.45, 0.45, 1.6, MAT.steel, 0.6, 0.85, -0.2, 16).rotateX(PI / 2));
     // pórtico (A-frame)
-    const G1 = [-2.0, 4.6];
-    [-0.85, 0.85].forEach((z) => { ug.add(rod([-0.2, 0.5, z], [G1[0], G1[1], z * 0.9], 0.1, MAT.red, 8)); ug.add(rod([-3.6, 0.5, z], [G1[0], G1[1], z * 0.9], 0.1, MAT.red, 8)); });
+    const G1 = [-1.5, 4.6];
+    [-0.85, 0.85].forEach((z) => { ug.add(rod([-0.2, 0.5, z], [G1[0], G1[1], z * 0.9], 0.1, MAT.red, 8)); ug.add(rod([-2.45, 0.5, z], [G1[0], G1[1], z * 0.9], 0.1, MAT.red, 8)); });
     ug.add(L.cyl(0.32, 0.32, 1.8, MAT.steel, G1[0], G1[1], 0, 14).rotateX(PI / 2));
     // guarda-corpo
-    ug.add(L.box(3.2, 0.04, 0.04, MAT.hazard, -1.5, 2.95, 0.95), L.box(0.04, 0.4, 0.04, MAT.hazard, -3.0, 2.78, 0.95), L.box(0.04, 0.4, 0.04, MAT.hazard, 0.0, 2.78, 0.95));
+    ug.add(L.box(2.6, 0.04, 0.04, MAT.hazard, -1.1, 2.95, 0.95), L.box(0.04, 0.4, 0.04, MAT.hazard, -2.4, 2.78, 0.95), L.box(0.04, 0.4, 0.04, MAT.hazard, 0.2, 2.78, 0.95));
     upper.add(bake(ug));
     const boom = new THREE.Group(); boom.position.set(FOOT[0], FOOT[1], 0); upper.add(boom);
     boom.add(latticeBoom());

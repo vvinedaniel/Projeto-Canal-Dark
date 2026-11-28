@@ -89,7 +89,7 @@ export function create(ctx) {
   }
 
   /* ======================= GUINDASTES COM CLAMSHELL ======================= */
-  const CR = 5.61;                                   // alcance da roldana até o eixo da parede
+  const CR = 4.6;                                   // alcance da roldana até o eixo da parede
   const cranes = ['A', 'B', 'C'].map((id) => {
     const c = MC.grabCrane(), g = MC.grab();
     root.add(c.root, g.root);
@@ -111,9 +111,9 @@ export function create(ctx) {
   const R = K.route;
   CA.arr = [28.3, 28.93]; CB.arr = [28.0, 28.75]; CC.arr = [28.15, 28.92];
   CA.ex = [55.2, 57.0]; CB.ex = [51.0, 53.0]; CC.ex = [48.0, 50.0];
-  const pA0 = at(CA, CA.stops[0].pos), pB0 = at(CB, CB.stops[0].pos), pC0 = at(CC, CC.stops[0].pos);
+  const pA0 = at(CA, Math.min(ZF - 3.15, CA.stops[0].pos)), pB0 = at(CB, Math.min(ZF - 3.15, CB.stops[0].pos)), pC0 = at(CC, CC.stops[0].pos);
   const pA1 = at(CA, CA.stops[CA.stops.length - 1].pos), pB1 = at(CB, CB.stops[CB.stops.length - 1].pos), pC1 = at(CC, CC.stops[CC.stops.length - 1].pos);
-  CA.rIn = R([{ pts: [[-70, -36], [-4, -36], [0, -32], [-1.5, -28], [-6, -26.6], [-21, -26.6], [CA.fixed, -23], [CA.fixed, -10], pA0] }]);
+  CA.rIn = R([{ pts: [[-70, -36], [-4, -36], [0, -32], [-1.5, -28], [-6, -26.6], [-21, -26.6], [-22.5, -25.6], [CA.fixed, -23], [CA.fixed, -10], pA0] }]);
   CB.rIn = R([{ pts: [[70, -36], [4, -36], [0, -32], [1.5, -28], [6, -26.6], [21, -26.4], [CB.fixed, -23], [CB.fixed, -10], pB0] }]);
   CC.rIn = R([{ pts: [[70, -37.5], [4, -37.5], [0, -34], [0, -31], [1.5, -28.2], [6, -CC.fixed * 0 - 25.4], pC0] }]);
   CC.rOut = R([{ pts: [pC1, [-6, -25.4], [-1.5, -27], [0, -31], [0, -34], [-4, -37.5], [-70, -37.5]] }]);
@@ -121,15 +121,16 @@ export function create(ctx) {
   CB.rOut = R([{ pts: [pB1, [CB.fixed, -23], [21, -26.2], [6, -26.6], [1.5, -28], [0, -31], [0, -34], [4, -37.5], [70, -37.5]] }]);
   const TG = 1.5;                                                 // ciclo da caçamba (time-lapse)
   const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3();
+  const cl = (cr, pos) => (cr.id === 'C' ? pos : Math.min(ZF - 3.15, pos));
   /** posição ao longo da parede em d (parado durante a escavação do painel, andando entre painéis) */
   function alongAt(cr, d) {
     const S = cr.stops;
-    if (d <= S[0].d1) return { pos: S[0].pos, stop: S[0] };
+    if (d <= S[0].d1) return { pos: cl(cr, S[0].pos), stop: S[0] };
     for (let i = 0; i < S.length - 1; i++) {
-      if (d <= S[i + 1].d0) { const k = io(lin(S[i].d1, S[i + 1].d0, d)); return { pos: S[i].pos + (S[i + 1].pos - S[i].pos) * k, stop: null }; }
-      if (d <= S[i + 1].d1) return { pos: S[i + 1].pos, stop: S[i + 1] };
+      if (d <= S[i + 1].d0) { const k = io(lin(S[i].d1, S[i + 1].d0, d)); return { pos: cl(cr, S[i].pos + (S[i + 1].pos - S[i].pos) * k), stop: null }; }
+      if (d <= S[i + 1].d1) return { pos: cl(cr, S[i + 1].pos), stop: S[i + 1] };
     }
-    return { pos: S[S.length - 1].pos, stop: null };
+    return { pos: cl(cr, S[S.length - 1].pos), stop: null };
   }
   const dustEm = [];
   function updCrane(cr, t, S, st) {
@@ -325,7 +326,7 @@ export function create(ctx) {
   /* ======================= CENTRAL: chegada e saída dos módulos (poliguindaste) ======================= */
   const HT = MC.hookTruck(); HT.root.rotation.order = 'YZX'; root.add(HT.root);
   const carrier = new THREE.Object3D(); HT.root.add(carrier);
-  const PX = -28.6;
+  const PX = -28.75;
   const U = PL.units.map((u, i) => {
     const z0 = u.home.z - u.len / 2, zStop = z0 - 4.75;
     const rin = R([{ pts: [[-70, -35.5], [-6, -35.5], [-1.2, -33.5], [0, -30], [-2, -27.6], [-10, -26.6], [-20, -26.6], [-25.5, -27.4], [-27.2, -28.9]] },

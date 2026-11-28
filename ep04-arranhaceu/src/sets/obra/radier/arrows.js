@@ -23,8 +23,8 @@ export function makeArrows(ctx, parent) {
   const mids = [R.x0 + 0.9, ...heads.slice(0, -1).map((x, i) => (x + heads[i + 1]) / 2), R.x1 - 0.9];
   for (const x of mids) add([[x, R.bot - 0.05, zA], [x, R.bot - 2.2, zA], [x, R.bot - 4.6, zA]], 'soil', 3, 0.85);
   // grade sob o radier inteiro (vista no raio-x do solo)
-  const zm = Lo.PILE.zs.slice(0, -1).map((z, i) => (z + Lo.PILE.zs[i + 1]) / 2);
-  for (const z of zm) for (const x of mids.slice(1, -1)) add([[x, R.lean - 0.1, z], [x, R.lean - 3.6, z]], 'soilX', 2, 0.6);
+
+  for (const x of mids.slice(1, -1)) add([[x + 1.1, R.lean - 0.1, -6.75], [x + 1.1, R.lean - 3.6, -6.75]], 'soilX', 2, 0.55);
   // trilhas finas e luminosas do espalhamento (leque dentro do radier, no plano da face)
   const trail = new THREE.Mesh(L.BGU.mergeGeometries(paths.filter((p) => p.kind === 'spread').map((p) => new THREE.TubeGeometry(p.c, 24, 0.07, 5).toNonIndexed())),
     new THREE.MeshBasicMaterial({ color: COL.load, transparent: true, toneMapped: false, depthWrite: false }));

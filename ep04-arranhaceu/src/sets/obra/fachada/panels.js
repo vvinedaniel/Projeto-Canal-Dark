@@ -159,9 +159,9 @@ export function buildPanels(ctx, root) {
   /* ---------- atualização ---------- */
   let lastKey = '';
   const F = Array.from({ length: NF + 1 }, () => new THREE.Matrix4()), Tm = new THREE.Matrix4(), Rz = new THREE.Matrix4(), Tb = new THREE.Matrix4();
-  function floorMat(S, k, out) {   // oscilação: rotação em torno do eixo da torre na altura do pavimento + deslocamento
+  function floorMat(S, k, out) {   // oscilação igual à da torre: x += swayDx(y), y += x·swayRot(y) (por pavimento)
     const y = Lo.levelY(k) - DROP + MH / 2, dx = St.swayDx(S, y), r = St.swayRot(S, y);
-    return out.makeTranslation(dx, y, 0).multiply(Rz.makeRotationZ(r)).multiply(Tb.makeTranslation(0, -y, 0));
+    return out.set(1, 0, 0, dx, r, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
   }
   return {
     glassM, spandM, frameM, U, E, MW, MH, DROP,
