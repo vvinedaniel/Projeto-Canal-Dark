@@ -43,6 +43,7 @@ nenhuma configuração de qualidade (MSAA 4×, GTAO em meia resolução, sombra 
 ## 5. Áudio
 Narração entregue; efeitos sintetizados em `tools/sfx_ep04.py` (perfuratriz, martelo SPT, guincho, betoneira, bomba,
 vento, rangido etc.) com as mesmas deixas da tela; mixagem `tools/mix.sh` (alvo −14 LUFS, pico ≤ −1 dBTP).
+**Medido no mix final:** −14,0 LUFS integrado, true peak −1,5 dBTP, LRA 2,0 LU, 48 kHz estéreo, 121,0 s. Vídeo final: H.264 1080×1920, 30 fps, 3.630 quadros, AAC; 324 MB (original) e versão leve de ~2 passes.
 
 ## 6. Limitações conhecidas
 - Render por software (SwiftShader): ~4–5 s/quadro, ~4 h por episódio nesta máquina. Correções pontuais com `tools/patch.cjs`.
