@@ -136,7 +136,7 @@ export function makeDwall(ctx, K) {
       return { y0: 0, y1: Math.min(-0.05, YTOP - ps.depth), r: T / 2 };
     } });
     // muretas-guia + coroamento (largura maior, rasa)
-    shared.faceHoles.push({ x: s * XC, y0: 0, y1: -1.15, r: T / 2 + 0.26, fn: (S) => { const ps = pstate(p, S.build.dwall); return ps.qg > 0 && ps.qk < 1 ? { y0: 0, y1: -1.15, r: T / 2 + 0.26 } : ps.qk >= 1 ? { y0: 0, y1: YCUT - 0.02, r: 0.52 } : null; } });
+    shared.faceHoles.push({ x: s * XC, y0: 0, y1: -1.15, r: T / 2 + 0.26, fn: (S) => { if (S.build.dwall <= 0) return null; const ps = pstate(p, S.build.dwall); return ps.qg > 0 && ps.qk < 1 ? { y0: 0, y1: -1.15, r: T / 2 + 0.26 } : ps.qk >= 1 ? { y0: 0, y1: YCUT - 0.02, r: 0.52 } : null; } });
   }
 
   /** atualização: d = S.build.dwall, depth = profundidade atual da cava (m, positivo) */

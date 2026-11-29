@@ -117,8 +117,8 @@ export const LABELS = [
   { id: 'l6', text: 'Rocha', p: pt(3, -63), a: 26.6, b: 27.8, o: { cls: 'plain', stem: 30 } },
   { id: 'resist', text: 'Resistência medida', p: pt(B1.x + 5, -20), a: 27.4, b: 28.6, o: { cls: 'accent' } },
   // preparação
-  { id: 'dwall', text: 'Parede diafragma', p: [-19.4, -8, ZF], a: 29.3, b: 31.0, o: { cls: 'accent', dx: 120 } },
-  { id: 'cava', text: 'Tirantes', p: [19, -7, 12], a: 31.2, b: 32.0, o: { cls: 'plain' } },
+  { id: 'dwall', text: 'Parede diafragma', p: [-19.4, -8, ZF], a: 29.0, b: 30.2, o: { cls: 'accent', dx: 120 } },
+  { id: 'cava', text: 'Tirantes', p: [4, -7, -18.9], a: 31.2, b: 32.0, o: { cls: 'plain' } },
   // estaca da frente
   { id: 'perf', text: 'Perfuratriz', p: [6.75, 12, 11.25], a: 32.6, b: 34.2, o: { cls: 'accent' } },
   { id: 'camisa', text: 'Camisa metálica', p: pt(hx, -12), a: 33.8, b: 35.2, o: { cls: 'plain' } },
