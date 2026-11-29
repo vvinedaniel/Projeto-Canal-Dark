@@ -238,9 +238,9 @@ $('#play').addEventListener('click', () => { playing = !playing; });
 function tick(ms) { const dt = Math.min(0.1, (ms - last) / 1000 || 0); last = ms; if (playing) { now = (now + dt) % DUR; frame(now); scrub.value = now; clock.textContent = now.toFixed(2); } requestAnimationFrame(tick); }
 // capas para publicação (?cover=1..3): um quadro do filme com o título por cima, sem legenda
 const COVERS = [
-  { t: 0.7, cam: { p: [-2.15, 1.42, 19.6], l: [-2.45, 1.02, 17.6], fov: 40 }, html: '<h1>Como a <em>água</em> chega à torneira?</h1>' },
-  { t: 55.4, cam: { p: [-10.5, 19.4, -38.5], l: [-10.5, 16.4, -47], fov: 40 }, html: '<h1>Por dentro do <em>filtro</em></h1>' },
-  { t: 113.2, html: '<h1>Da <em>represa</em> à torneira</h1>' }
+  { t: 0.8, html: '<h1>Por que os <em>arranha-céus</em> não afundam?</h1>' },
+  { t: 119.9, html: '<h1>O segredo está <em>debaixo da terra</em></h1>' },
+  { t: 40.4, html: '<h1>Como se faz uma <em>estaca</em> gigante</h1>' }
 ];
 const coverN = parseInt(q.get('cover') || '0');
 if (coverN) {

@@ -227,3 +227,20 @@ e `tools/bench-cap.cjs` (métodos de captura). Resultados em `out/bench.jsonl`.
   render, mantenha um vigia em segundo plano (loop com `out/resume.sh`, 2 h por vez) e checagens agendadas; `resume.sh`
   descarta JPEG truncado e retoma do primeiro quadro que falta.
 - **Entrega**: MP4 original de ~300 MB não baixa no app; enviar também versão leve (~70 MB, 2 passes x264) e ZIP.
+
+## Ep. 04 — "Por que os arranha-céus não afundam?" (o que aprendemos)
+
+- **Maquete única com 8 módulos** (`ep04-arranhaceu/src/sets/obra/`: terreno, cidade, sondagem, escavação, estacas,
+  radier, torre, fachada), mesmo contrato dos Ep. 02/03. Estado em `obra/state.js` (`builds(st)`, campos didáticos
+  `load/sway/settle/xray`, `BADGES` de time-lapse e `SEALS` de aviso), cotas em `obra/layout.js`, câmeras e rótulos em `obra/direction.js`.
+- **Biblioteca reutilizável**: `biblioteca/README.md` (índice de modelos dos 4 episódios) e `ep04-arranhaceu/docs/MODELOS.md`
+  (máquinas de fundação, grua, bomba-lança, pessoas articuladas, materiais triplanares).
+- **Realismo sem texturas baixadas**: `obra/materials.js` injeta textura triplanar em espaço de mundo (sem UV) em qualquer
+  MeshStandard; vidro reflete a cidade com UMA CubeCamera no estado pronto (torre escondida) → PMREM. Ruído fino demais
+  vira serrilhado: poucas oitavas, relevo fraco, escala de metros.
+- **Avisos na tela** (`ui.seal`) sempre que algo é exagerado ou fictício (inclinação, vento, recalque, dimensões); selos de
+  tempo (`ui.badge`) nos time-lapses. Nenhuma cota de projeto na tela.
+- **Validação**: 4 quadros × 25 etapas + 11 testes animados + benchmark antes do render; o cliente aprova as imagens de teste.
+  Problemas típicos achados: furos da face ativos antes da obra, equipamentos tapando o assunto, peças flutuando 1 s antes de
+  começar, rampas provisórias cobrindo o time-lapse.
+- **Desempenho**: ~4–5 s/quadro (1 processo) com 400–950 draw calls; 121 s ≈ 4 h. Vigia em segundo plano com `out/resume.sh`.
