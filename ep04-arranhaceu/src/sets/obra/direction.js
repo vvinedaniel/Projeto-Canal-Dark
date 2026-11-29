@@ -77,7 +77,7 @@ export const CAM = [
   { t: 90.4, p: [0, 70, 262], l: [0, 70, 0], fov: 40 },
   { t: 94.6, p: [24, 66, 254], l: [0, 66, 0], fov: 40 },
   // recalque
-  { t: 95.6, p: [52, 10, 88], l: [8, -14, 4], fov: 40 },
+  { t: 96.2, p: [34, -2, 118], l: [4, -18, 4], fov: 40 },
   { t: 98.6, p: [37, 4.5, 42], l: [20, 1.2, 12], fov: 40 },
   { t: 101.6, p: [40, 5, 52], l: [19, 0, 10], fov: 40 },
   { t: 104.8, p: [46, 4, 78], l: [12, -6, 6], fov: 40 },
@@ -109,12 +109,12 @@ export const LABELS = [
   { id: 'amostra', text: 'Amostra do solo', p: [-24, -8, ZF], a: 20.0, b: 21.0, o: { cls: 'plain' } },
   { id: 'rocha', text: 'Rocha (ensaio rotativo)', p: [-24, -58.5, ZF], a: 21.6, b: 22.7, o: { cls: 'plain' } },
   // camadas (no máximo duas ao mesmo tempo)
-  { id: 'l1', text: 'Aterro', p: pt(-2, -1), a: 23.9, b: 25.0, o: { cls: 'plain', stem: 30 } },
-  { id: 'l2', text: 'Argila mole', p: pt(3, -5.5), a: 24.4, b: 25.5, o: { cls: 'plain', stem: 30 } },
-  { id: 'l3', text: 'Areia compacta', p: pt(-2, -14.5), a: 25.0, b: 26.1, o: { cls: 'plain', stem: 30 } },
-  { id: 'l4', text: 'Argila rija', p: pt(3, -27), a: 25.5, b: 26.6, o: { cls: 'plain', stem: 30 } },
-  { id: 'l5', text: 'Solo residual', p: pt(-2, -45), a: 26.1, b: 27.3, o: { cls: 'plain', stem: 30 } },
-  { id: 'l6', text: 'Rocha', p: pt(3, -63), a: 26.6, b: 27.8, o: { cls: 'plain', stem: 30 } },
+  { id: 'l1', text: 'Aterro', p: pt(-12, -1), a: 23.9, b: 25.0, o: { cls: 'plain', stem: 30 } },
+  { id: 'l2', text: 'Argila mole', p: pt(-6, -5.5), a: 24.4, b: 25.5, o: { cls: 'plain', stem: 30 } },
+  { id: 'l3', text: 'Areia compacta', p: pt(-12, -14.5), a: 25.0, b: 26.1, o: { cls: 'plain', stem: 30 } },
+  { id: 'l4', text: 'Argila rija', p: pt(-6, -27), a: 25.5, b: 26.6, o: { cls: 'plain', stem: 30 } },
+  { id: 'l5', text: 'Solo residual', p: pt(-12, -38), a: 26.1, b: 27.3, o: { cls: 'plain', stem: 30 } },
+  { id: 'l6', text: 'Rocha', p: pt(-6, -57), a: 26.6, b: 27.8, o: { cls: 'plain', stem: 30 } },
   { id: 'resist', text: 'Resistência medida', p: pt(B1.x + 5, -20), a: 27.4, b: 28.6, o: { cls: 'accent' } },
   // preparação
   { id: 'dwall', text: 'Parede diafragma', p: [-19.4, -8, ZF], a: 29.0, b: 30.2, o: { cls: 'accent', dx: 120 } },
@@ -130,13 +130,13 @@ export const LABELS = [
   { id: 'sobe', text: 'Concreto sobe e expulsa o fluido', p: pt(hx, -22), a: 43.9, b: 45.4, o: { cls: 'accent' } },
   { id: 'estacas', text: 'Estacas', p: pt(-11.25, -30), a: 45.8, b: 47.4, o: { cls: 'accent' } },
   // cargas
-  { id: 'ponta', text: 'Resistência de ponta', p: pt(hx - 3, -43), a: 53.8, b: 57.4, o: { cls: 'accent', dx: -170, stem: 30 } },
+  { id: 'ponta', text: 'Resistência de ponta', p: pt(hx - 2, -43), a: 53.8, b: 57.4, o: { cls: 'accent', dx: -100, stem: 30 } },
   { id: 'lateral', text: 'Atrito lateral', p: pt(8.6, -24), a: 57.6, b: 59.6, o: { cls: 'plain', dx: 120 } },
   // radier
   { id: 'magro', text: 'Concreto magro', p: [0, RAFT.lean, 6], a: 60.0, b: 61.0, o: { cls: 'plain' } },
   { id: 'malhas', text: 'Duas malhas de aço', p: [2, -11.5, 8], a: 61.2, b: 63.4, o: { cls: 'accent' } },
   { id: 'arranq', text: 'Arranques dos pilares', p: [7.5, -8.5, 7.5], a: 63.6, b: 64.6, o: { cls: 'plain' } },
-  { id: 'bomba', text: 'Bomba-lança', p: [24, 8, 11], a: 64.4, b: 65.8, o: { cls: 'plain' } },
+  { id: 'bomba', text: 'Bomba-lança', p: [24, 8, 11], a: 64.4, b: 65.8, o: { cls: 'plain', dx: -110 } },
   { id: 'radier', text: 'Radier', p: [0, -10.5, ZF], a: 65.8, b: 67.4, o: { cls: 'accent' } },
   { id: 'dEst', text: 'Estacas', p: pt(-11.25, -30), a: 67.6, b: 70.2, o: { cls: 'accent' } },
   { id: 'dSolo', text: 'Contato radier–solo', p: pt(13.5, -13.6), a: 68.6, b: 70.2, o: { cls: 'good' } },
