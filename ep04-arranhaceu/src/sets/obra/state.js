@@ -149,7 +149,7 @@ export const BADGES = [
   { text: 'Meses depois', a: 105.9, b: 108.6 }
 ];
 export const SEALS = [
-  { text: 'Simulação hipotética — movimento exagerado', a: 8.2, b: 10.9 },
+  { text: 'Cenário hipotético ilustrativo — inclinação exagerada', a: 8.2, b: 10.9 },
   { text: 'Representação didática', a: 48.0, b: 59.6 },
   { text: 'Representação didática', a: 66.9, b: 70.2 },
   { text: 'Movimento exagerado para visualização', a: 87.9, b: 94.9 },
