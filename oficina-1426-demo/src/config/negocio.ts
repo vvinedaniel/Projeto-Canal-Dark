@@ -1,24 +1,37 @@
 /**
  * Todos os dados do negócio ficam aqui. Nenhum componente escreve nome, rede,
- * telefone ou endereço por conta própria: tudo vem deste arquivo.
+ * telefone, endereço, nota ou mensagem de WhatsApp por conta própria.
  *
- * Regra da demo: o que ainda não foi confirmado pela oficina fica `null`
- * e simplesmente não aparece na página. A lista do que falta está em
- * docs/a-confirmar.md (com os dados encontrados no perfil do Google, prontos
- * para colar aqui quando a oficina confirmar).
+ * O que não estiver confirmado fica `null` e não aparece na página.
+ * Origem e data de cada dado: docs/a-confirmar.md.
  */
 
 export type Rede = { usuario: string; url: string };
 
-export type Contato = {
-  /** Número só com dígitos, com DDI e DDD. Ex.: "5541999999999". */
-  whatsapp: string | null;
-  /** Texto do endereço completo, já confirmado pela oficina. */
-  endereco: string | null;
-  /** Link do Google Maps do endereço confirmado. */
-  mapa: string | null;
-  /** Linhas de horário, já confirmadas. Ex.: ["Seg a sex: 8h–12h e 13h15–17h30"]. */
-  horario: string[] | null;
+export type Endereco = {
+  rua: string;
+  bairro: string;
+  cidade: string;
+  uf: string;
+};
+
+export type Depoimento = {
+  /** Primeiro nome de quem escreveu, como está na ficha. */
+  nome: string;
+  /** Texto copiado literalmente da ficha do Google (com os erros de digitação originais). */
+  texto: string;
+  /** Data da avaliação na ficha (dd/mm/aaaa). */
+  data: string;
+};
+
+export type Avaliacoes = {
+  /** Nota exatamente como está na ficha do Google. */
+  nota: number;
+  /** Número de avaliações exatamente como está na ficha. */
+  total: number;
+  /** Data em que nota e total foram conferidos (dd/mm/aaaa). */
+  conferidoEm: string;
+  depoimentos: Depoimento[];
 };
 
 export const negocio = {
@@ -39,15 +52,63 @@ export const negocio = {
   },
 
   contato: {
-    /** Do perfil da empresa no Google; ativado em 10/12/2026 a pedido do responsável pela demo. */
-    whatsapp: "5541988660131",
-    endereco: null,
-    mapa: null,
-    horario: null,
-  } as Contato,
+    /** Só dígitos, com 55 e DDD. Confirmado pelo responsável pela demo em 10/12/2026. */
+    whatsapp: "5541988660131" as string | null,
+    telefoneExibicao: "(41) 98866-0131",
+    /** Confirmado pelo responsável pela demo; bate com a ficha do Google (10/12/2026). Sem CEP: ver docs. */
+    endereco: {
+      rua: "Rua Clevelândia, 7",
+      bairro: "Sítio Cercado",
+      cidade: "Curitiba",
+      uf: "PR",
+    } as Endereco | null,
+    /** Horário publicado na ficha do Google em 10/12/2026 (a confirmar com o dono). */
+    horario: [
+      { dias: "Segunda a sexta", horas: "8h às 12h e 13h15 às 17h30" },
+      { dias: "Sábado e domingo", horas: "Fechado" },
+    ] as { dias: string; horas: string }[] | null,
+  },
 
-  /** Mensagem que abre no WhatsApp quando o número for confirmado. */
-  mensagemWhatsapp: "Olá! Vim pelo site e gostaria de um orçamento.",
+  /** Ficha "1426 Oficina Mecânica" no Google Maps. */
+  google: {
+    placeId: "ChIJ3eTaohP73JQRK5ucruA1vTc",
+    /** Identificador da ficha no Maps (o mesmo do cid 4016425681802795819). */
+    featureId: "0x94dcfb13a2dae4dd:0x37bd35e0ae9c9b2b",
+    latitude: -25.5365554,
+    longitude: -49.2693707,
+    avaliacoes: {
+      nota: 5,
+      total: 76,
+      conferidoEm: "10/12/2026",
+      depoimentos: [
+        {
+          nome: "Jocemara",
+          texto:
+            "Atendimento nota Mil! Equipe atenciosa,educada e muito prestativa.Comunicação clara com envio de vídeos explicando o problema.Super recomendo!!!",
+          data: "07/07/2026",
+        },
+        {
+          nome: "Francisco",
+          texto: "Atendimento ótimo, serviço de garantia, esse eu super recomendo",
+          data: "19/08/2026",
+        },
+        {
+          nome: "Marinez",
+          texto:
+            "Atendimento como sempre mto atenciosos, tenho confiança total neles, trabalho perfeito. Eu e o meu filho deixamos sempre com eles, sem dúvida fazem um trabalho com excelência.",
+          data: "15/07/2026",
+        },
+      ],
+    } as Avaliacoes | null,
+  },
+
+  /** Mensagens que abrem no WhatsApp. Nenhum rótulo de botão usa a palavra "orçamento". */
+  mensagens: {
+    padrao: "Olá! Vim pelo site e gostaria de um orçamento.",
+    viagem: "Olá! Vim pelo site e quero agendar uma revisão antes de viajar.",
+    duvida: "Olá! Vim pelo site e fiquei com uma dúvida sobre o meu carro.",
+    agendar: "Olá! Vim pelo site e quero agendar um horário para o meu carro.",
+  },
 
   /**
    * Fotos/vídeos reais que preenchem os dígitos do topo (caminhos em /public).
@@ -61,24 +122,56 @@ export const negocio = {
   },
 } as const;
 
+/* ───────────────────────── links derivados ───────────────────────── */
+
+const enc = encodeURIComponent;
+
+export function enderecoEmLinha(): string | null {
+  const e = negocio.contato.endereco;
+  return e ? `${e.rua} – ${e.bairro}, ${e.cidade} – ${e.uf}` : null;
+}
+
+/** Abre a rota até a oficina no Google Maps (Maps URLs oficiais, com o place_id da ficha). */
+export function linkComoChegar(): string {
+  const destino = `${negocio.nome}, ${enderecoEmLinha() ?? negocio.cidade}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${enc(destino)}&destination_place_id=${negocio.google.placeId}`;
+}
+
+/** Abre a ficha da oficina no Google Maps, onde ficam as avaliações. */
+export function linkFichaGoogle(): string {
+  return `https://www.google.com/maps/search/?api=1&query=${enc(negocio.nome)}&query_place_id=${negocio.google.placeId}`;
+}
+
+/** Mapa incorporado ("Incorporar um mapa") com o pino na própria ficha da 1426. */
+export function linkMapaIncorporado(): string {
+  const g = negocio.google;
+  return (
+    "https://www.google.com/maps/embed?pb=" +
+    `!1m18!1m12!1m3!1d1500!2d${g.longitude}!3d${g.latitude}` +
+    "!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1" +
+    `!3m3!1m2!1s${enc(g.featureId)}!2s${enc(negocio.nome)}` +
+    "!5e0!3m2!1spt-BR!2sbr!4v1796923000000!5m2!1spt-BR!2sbr"
+  );
+}
+
 export type Cta = {
   href: string;
   /** Rótulo completo do botão. */
   rotulo: string;
-  /** Rótulo curto (só quando há WhatsApp: "WhatsApp"). */
+  /** Rótulo curto. */
   rotuloCurto: string;
   canal: "whatsapp" | "instagram";
 };
 
 /**
- * Destino de todos os botões de contato.
- * Sem WhatsApp confirmado, os botões levam ao Instagram e dizem "Chamar no Instagram".
+ * Destino dos botões de contato. Cada botão pode levar a própria mensagem;
+ * sem mensagem, vale a padrão. Sem WhatsApp (null), cai no Instagram.
  */
-export function cta(): Cta {
+export function cta(mensagem: string = negocio.mensagens.padrao): Cta {
   const numero = negocio.contato.whatsapp;
   if (numero) {
     return {
-      href: `https://wa.me/${numero}?text=${encodeURIComponent(negocio.mensagemWhatsapp)}`,
+      href: `https://wa.me/${numero}?text=${enc(mensagem)}`,
       rotulo: "Chamar no WhatsApp",
       rotuloCurto: "WhatsApp",
       canal: "whatsapp",

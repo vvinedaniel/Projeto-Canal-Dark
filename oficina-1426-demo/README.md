@@ -8,13 +8,17 @@ virar a marca do cabeçalho.
 Site **não indexável**: meta `robots` noindex, cabeçalho `X-Robots-Tag` em todas as rotas e `robots.txt`
 bloqueando tudo.
 
+Ordem da página: topo (nota do Google + WhatsApp) → serviços explicados → campanha de viagem →
+mito ou verdade → avaliações do Google → por que a 1426 → como agendar → vídeos → onde fica (mapa) →
+chamada final → rodapé. No celular, um botão de WhatsApp fica fixo no rodapé da tela.
+
 ## Onde mexer
 
 | O quê | Arquivo |
 |---|---|
-| Dados do negócio (nome, redes, WhatsApp, endereço, horário, fotos dos dígitos) | `src/config/negocio.ts` |
+| Dados do negócio (nome, redes, WhatsApp, endereço, horário, nota do Google, depoimentos, mensagens de WhatsApp, fotos dos dígitos) | `src/config/negocio.ts` |
 | Textos (mito ou verdade, serviços, vídeos, passos) | `src/content/textos.ts` |
-| O que falta confirmar com a oficina | `docs/a-confirmar.md` |
+| Dados conferidos no Google (com data) e o que falta confirmar | `docs/a-confirmar.md` |
 | Estilos e animações | `src/app/globals.css` |
 | Número gigante (pintura, rolagem) | `src/components/hero/` |
 

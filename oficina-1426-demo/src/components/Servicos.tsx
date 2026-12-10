@@ -87,7 +87,7 @@ export function Servicos() {
                   <dd>{s.sinal}</dd>
                 </div>
               </dl>
-              <CtaButton variante="claro" className="servico__cta" />
+              <CtaButton variante="pequeno" mensagem={s.mensagem} className="servico__cta" />
             </div>
           </li>
         );

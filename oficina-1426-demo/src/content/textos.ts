@@ -10,6 +10,8 @@ export type Mito = {
   afirmacao: string;
   veredito: "mito" | "verdade";
   resposta: string;
+  /** Mensagem do link "Quer conferir o seu?" no verso do cartão. */
+  mensagem: string;
 };
 
 export const mitos: Mito[] = [
@@ -18,36 +20,42 @@ export const mitos: Mito[] = [
     veredito: "mito",
     resposta:
       "Escurecer é o óleo trabalhando: ele segura a sujeira da queima. Quem manda na troca é o prazo ou a quilometragem do manual, o que vier primeiro.",
+    mensagem: "Olá! Vim pelo site e queria conferir se está na hora de trocar o óleo do meu carro.",
   },
   {
     afirmacao: "A correia dentada pode arrebentar sem dar aviso.",
     veredito: "verdade",
     resposta:
       "Muitas vezes ela não faz barulho antes de romper. Em vários motores a quebra danifica peças internas. Por isso a troca segue o prazo do fabricante, não o ouvido.",
+    mensagem: "Olá! Vim pelo site e queria saber se está na hora de trocar a correia dentada do meu carro.",
   },
   {
     afirmacao: "Se a viscosidade é a mesma, qualquer óleo serve.",
     veredito: "mito",
     resposta:
       "O 5W30 é só parte da conta. O manual também pede uma especificação (API, ACEA ou a da montadora). Óleo certo é o que cumpre as duas coisas.",
+    mensagem: "Olá! Vim pelo site e queria saber qual é o óleo certo para o meu carro.",
   },
   {
     afirmacao: "Pedal de freio baixo ou ‘esponjoso’ é motivo para olhar já.",
     veredito: "verdade",
     resposta:
       "Pode ser ar no sistema, fluido vencido ou vazamento. Freio é item de segurança: não dá para deixar para a próxima revisão.",
+    mensagem: "Olá! Vim pelo site e queria que olhassem o freio do meu carro.",
   },
   {
     afirmacao: "Bico injetor sujo pode aumentar o consumo.",
     veredito: "verdade",
     resposta:
       "Bico sujo pulveriza mal o combustível. A queima piora, o motor pode falhar na marcha lenta e gastar mais. A limpeza vem depois de avaliar o bico.",
+    mensagem: "Olá! Vim pelo site e queria avaliar os bicos injetores do meu carro.",
   },
   {
     afirmacao: "Superaqueceu, mas o ponteiro voltou ao normal? Então está tudo certo.",
     veredito: "mito",
     resposta:
       "Um superaquecimento pode empenar o cabeçote e comprometer a junta. Se o ponteiro subiu, pare em local seguro e peça uma avaliação antes de seguir rodando.",
+    mensagem: "Olá! Vim pelo site, meu carro esquentou e queria uma avaliação.",
   },
 ];
 
@@ -61,6 +69,8 @@ export type Servico = {
   oQueE: string;
   quando: string;
   sinal: string;
+  /** Mensagem do botão de WhatsApp do serviço. */
+  mensagem: string;
 };
 
 export const servicos: Servico[] = [
@@ -73,6 +83,7 @@ export const servicos: Servico[] = [
       "Uma checagem completa dos itens que mais dão dor de cabeça: fluidos, freios, correias, suspensão, arrefecimento e parte elétrica.",
     quando: "No prazo do manual e antes de viagens longas.",
     sinal: "Luz acesa no painel, barulho novo ou aquele “o carro está diferente”.",
+    mensagem: "Olá! Vim pelo site e queria um orçamento de revisão preventiva.",
   },
   {
     id: "troca-de-oleo",
@@ -83,6 +94,7 @@ export const servicos: Servico[] = [
       "Troca do óleo do motor e do filtro, com a viscosidade e a especificação que o fabricante pede para o seu carro.",
     quando: "Pelo prazo ou pela quilometragem do manual, o que vier primeiro.",
     sinal: "Nível baixo na vareta, luz do óleo ou prazo vencido.",
+    mensagem: "Olá! Vim pelo site e queria um orçamento de troca de óleo.",
   },
   {
     id: "correia-dentada",
@@ -93,6 +105,7 @@ export const servicos: Servico[] = [
       "A correia sincroniza o virabrequim com o comando de válvulas. Na troca, o tensionador e as polias também são avaliados.",
     quando: "Na quilometragem ou no tempo indicado pelo fabricante.",
     sinal: "Muitas vezes não há sinal. Por isso o prazo vale mais que o barulho.",
+    mensagem: "Olá! Vim pelo site e queria um orçamento de troca de correia dentada.",
   },
   {
     id: "bicos-injetores",
@@ -103,6 +116,7 @@ export const servicos: Servico[] = [
       "Avaliação e limpeza dos bicos para que eles voltem a pulverizar o combustível do jeito certo.",
     quando: "Quando o motor perde rendimento ou conforme a avaliação.",
     sinal: "Marcha lenta irregular, falhas, partida difícil ou consumo maior.",
+    mensagem: "Olá! Vim pelo site e queria um orçamento de limpeza de bicos injetores.",
   },
   {
     id: "cabecote",
@@ -113,6 +127,7 @@ export const servicos: Servico[] = [
       "Diagnóstico do cabeçote e da junta, que vedam a câmara de combustão e os canais de óleo e de água.",
     quando: "Depois de superaquecimento ou com sinais de vazamento interno.",
     sinal: "Fumaça branca, água sumindo do reservatório ou óleo com aspecto de “maionese”.",
+    mensagem: "Olá! Vim pelo site e queria um orçamento de retífica e junta do cabeçote.",
   },
   {
     id: "freios",
@@ -123,6 +138,7 @@ export const servicos: Servico[] = [
       "Revisão de pastilhas, discos, fluido e mangueiras, com a explicação do que está gasto e do que ainda aguenta.",
     quando: "Nas revisões e sempre que o pedal ou o barulho mudarem.",
     sinal: "Chiado, pedal baixo, carro puxando para um lado ao frear.",
+    mensagem: "Olá! Vim pelo site e queria um orçamento de revisão dos freios.",
   },
 ];
 

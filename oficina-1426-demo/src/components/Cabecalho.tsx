@@ -16,10 +16,10 @@ export function MarcaNumero({ arranjo, className }: { arranjo: "linha" | "grade"
 }
 
 const links = [
-  { href: "#mito-ou-verdade", rotulo: "Mito ou verdade" },
   { href: "#servicos", rotulo: "Serviços" },
-  { href: "#videos", rotulo: "Vídeos" },
-  { href: "#como-agendar", rotulo: "Como agendar" },
+  { href: "#mito-ou-verdade", rotulo: "Mito ou verdade" },
+  { href: "#avaliacoes", rotulo: "Avaliações" },
+  { href: "#onde-fica", rotulo: "Onde fica" },
 ];
 
 export function Cabecalho() {

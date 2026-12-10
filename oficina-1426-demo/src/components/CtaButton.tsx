@@ -18,15 +18,19 @@ function IconeCanal({ canal }: { canal: "whatsapp" | "instagram" }) {
 }
 
 type Props = {
-  /** "principal": botão grande com pulso. "compacto": versão do cabeçalho. */
-  variante?: "principal" | "compacto" | "claro";
+  /**
+   * principal: grande, com pulso · compacto: cabeçalho · claro/escuro: secundários
+   * pequeno: dentro de serviços · barra: barra fixa do celular
+   */
+  variante?: "principal" | "compacto" | "claro" | "escuro" | "pequeno" | "barra";
+  /** Mensagem pré-preenchida no WhatsApp (sem ela, vale a padrão). */
+  mensagem?: string;
   className?: string;
 };
 
-/** Botão de contato. O destino e o rótulo vêm de src/config/negocio.ts. */
-export function CtaButton({ variante = "principal", className = "" }: Props) {
-  const c = cta();
-  const rotulo = variante === "compacto" ? c.rotuloCurto : c.rotulo;
+/** Botão de contato. Destino, rótulo e mensagem padrão vêm de src/config/negocio.ts. */
+export function CtaButton({ variante = "principal", mensagem, className = "" }: Props) {
+  const c = cta(mensagem);
   return (
     <a
       href={c.href}
@@ -38,7 +42,14 @@ export function CtaButton({ variante = "principal", className = "" }: Props) {
       <span className="cta__pulso" aria-hidden="true" />
       <span className="cta__corpo">
         <IconeCanal canal={c.canal} />
-        <span>{rotulo}</span>
+        {variante === "compacto" ? (
+          <>
+            <span className="cta__curto">{c.rotuloCurto}</span>
+            <span className="cta__longo">{c.rotulo}</span>
+          </>
+        ) : (
+          <span>{c.rotulo}</span>
+        )}
       </span>
     </a>
   );

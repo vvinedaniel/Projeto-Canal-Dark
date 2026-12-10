@@ -18,10 +18,11 @@ const texto = Fira_Sans({
   display: "swap",
 });
 
-const descricao = `${negocio.nome}, oficina mecânica em ${negocio.cidade}-${negocio.uf}. ${negocio.bio}`;
+const bairro = negocio.contato.endereco?.bairro;
+const descricao = `${negocio.nome}, oficina mecânica${bairro ? ` no ${bairro}` : ""}, em ${negocio.cidade}-${negocio.uf}. A gente explica o que precisa antes de mexer no seu carro. Chame no WhatsApp.`;
 
 export const metadata: Metadata = {
-  title: `${negocio.nome} · Oficina mecânica em ${negocio.cidade}`,
+  title: `${negocio.nome} · Oficina mecânica${bairro ? ` no ${bairro}` : ""}, ${negocio.cidade}`,
   description: descricao,
   // Demo comercial: nada de indexação (o cabeçalho X-Robots-Tag e o robots.txt reforçam).
   robots: {
@@ -42,6 +43,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: "#081011",
   colorScheme: "dark",
+  // a barra fixa de WhatsApp respeita a área segura do iPhone (env(safe-area-inset-bottom))
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
