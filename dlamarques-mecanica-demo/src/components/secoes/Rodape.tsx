@@ -1,0 +1,61 @@
+import { linkComoChegar, linkFichaGoogle, linkFixo, linkWhatsApp, negocio } from "@/config/negocio";
+import { Logo } from "../Logo";
+
+export function Rodape() {
+  const { contato, google } = negocio;
+  const e = contato.endereco;
+  return (
+    <footer className="rodape tinta">
+      <div className="caixa">
+        <div className="rodape-grade">
+          <div>
+            <Logo className="rodape-logo" />
+            <p className="mt-4 max-w-xs">Oficina de mecânica geral no {e.bairro}, em {e.cidade}.</p>
+          </div>
+          <div>
+            <h3>Contato</h3>
+            <ul>
+              <li>
+                <a href={linkWhatsApp()} target="_blank" rel="noopener noreferrer">
+                  WhatsApp {contato.whatsappExibicao}
+                </a>
+              </li>
+              <li>
+                <a href={linkFixo()}>Fixo {contato.fixoExibicao}</a>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Endereço</h3>
+            <ul>
+              <li>
+                {e.rua} – {e.bairro}
+              </li>
+              <li>
+                {e.cidade} – {e.uf}
+              </li>
+              <li>
+                <a href={linkComoChegar()} target="_blank" rel="noopener noreferrer">
+                  Como chegar
+                </a>
+                {" · "}
+                <a href={linkFichaGoogle()} target="_blank" rel="noopener noreferrer">
+                  Ficha no Google
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div className="rodape-aviso">
+          <p>
+            Site demonstrativo: uma proposta de site para a {negocio.nome}. Ainda não é o site oficial da oficina.
+          </p>
+          <p>
+            Nota, avaliações e assuntos citados vêm da ficha da oficina no Google, conferida em {google.avaliacoes.conferidoEm}.
+            A assinatura e o carimbo são desenhos tipográficos, não a assinatura do dono.
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}
