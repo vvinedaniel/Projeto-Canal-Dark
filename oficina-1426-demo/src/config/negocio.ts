@@ -39,7 +39,8 @@ export const negocio = {
   },
 
   contato: {
-    whatsapp: null,
+    /** Do perfil da empresa no Google; ativado em 10/12/2026 a pedido do responsável pela demo. */
+    whatsapp: "5541988660131",
     endereco: null,
     mapa: null,
     horario: null,

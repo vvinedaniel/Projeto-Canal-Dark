@@ -12,7 +12,7 @@ com a Ana / o dono antes de publicar.
 | Dado | Valor no Google | O que confirmar |
 |---|---|---|
 | Endereço | R. Clevelândia, 07 - Sítio Cercado, Curitiba - PR, 85530-000 | É o endereço atual (depois da mudança)? |
-| Telefone | (41) 98866-0131 | É WhatsApp? É o número que deve receber os contatos do site? |
+| Telefone | (41) 98866-0131 | **Já ativado como WhatsApp nos botões.** Confirmar que é o número certo para os contatos do site. |
 | Horário | Seg a sex: 08:00–12:00 e 13:15–17:30 · Sáb e dom: fechado | Está atualizado? Atende sábado em alguma época (campanhas de viagem)? |
 
 ### Como ativar quando confirmar
@@ -20,7 +20,7 @@ com a Ana / o dono antes de publicar.
 Em `src/config/negocio.ts`, dentro de `contato`:
 
 ```ts
-whatsapp: "5541988660131",          // todos os botões passam a abrir o wa.me
+whatsapp: "5541988660131",          // já ativo: todos os botões abrem o wa.me
 endereco: "R. Clevelândia, 07 - Sítio Cercado, Curitiba - PR, 85530-000",
 mapa: "https://maps.google.com/?q=...", // link do ponto certo no Maps
 horario: ["Seg a sex: 8h–12h e 13h15–17h30", "Sáb e dom: fechado"],
@@ -33,7 +33,9 @@ horario: ["Seg a sex: 8h–12h e 13h15–17h30", "Sáb e dom: fechado"],
 
 ## Pendências
 
-- [ ] **WhatsApp**: número oficial (enquanto isso, os botões dizem "Chamar no Instagram" e levam ao @oficina_1426).
+- [x] **WhatsApp**: ativado em 10/12/2026 com o (41) 98866-0131 do perfil do Google. Todos os botões dizem
+  "Chamar no WhatsApp" e abrem o wa.me com a mensagem combinada. Ainda vale a Ana confirmar que é o número
+  certo para receber os contatos do site.
 - [ ] **Telefone fixo**, se houver.
 - [ ] **Endereço atual** (mudaram há cerca de um ano) e link do Google Maps do ponto certo.
 - [ ] **Horário de funcionamento** (confirmar o do Google).
