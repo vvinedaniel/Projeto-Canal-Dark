@@ -1,3 +1,4 @@
+import { Moldes } from "@/components/Moldes";
 import { Revelador } from "@/components/Revelador";
 import { Avaliacoes } from "@/components/secoes/Avaliacoes";
 import { BarraMovel } from "@/components/secoes/BarraMovel";
@@ -14,6 +15,7 @@ import { Servicos } from "@/components/secoes/Servicos";
 export default function Pagina() {
   return (
     <>
+      <Moldes />
       <LinhaTinta />
       <Cabecalho />
       <main>

@@ -5,6 +5,7 @@ import { BotaoWhatsApp } from "../BotaoWhatsApp";
 import { Carimbo } from "../Carimbo";
 import { Estrelas } from "../Estrelas";
 import { Icone } from "../Icones";
+import { MOLDE_ASSINATURA } from "../Moldes";
 import { Traco } from "../Traco";
 
 /* Tempos da entrada (ms): a assinatura escreve de 250 a ~1850 e o carimbo bate em seguida. */
@@ -25,6 +26,7 @@ export function Heroi() {
         <div className="heroi-assinatura-caixa">
           <Traco
             traco={assinatura}
+            molde={MOLDE_ASSINATURA}
             id="assinatura-topo"
             rotulo={negocio.nomeCurto}
             escrita="carga"

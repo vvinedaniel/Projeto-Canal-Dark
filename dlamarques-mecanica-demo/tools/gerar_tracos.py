@@ -331,7 +331,8 @@ def gerar_traco(chave_fonte: str, texto: str, altura_px=420, duracao_ms=1900, pa
 
     gs = tt.getGlyphSet()
     ordem_g = tt.getGlyphOrder()
-    svg = SVGPathPen(gs, ntos=lambda v: f"{v:.1f}".rstrip("0").rstrip("."))
+    # inteiros bastam: 1 unidade fica abaixo de meio pixel na tela, e o HTML encolhe um terço
+    svg = SVGPathPen(gs, ntos=lambda v: str(round(v)))
     traco_total = []
     for gid, gx, gy in glifos:
         nome = ordem_g[gid]
@@ -380,7 +381,7 @@ def gerar_traco(chave_fonte: str, texto: str, altura_px=420, duracao_ms=1900, pa
             amostras.append(pts[-1])
         for i in range(len(amostras) - 1):
             a, b = amostras[i], amostras[i + 1]
-            segs.append([round(a[0], 1), round(a[1], 1), round(b[0], 1), round(b[1], 1), round(t["w"], 1), round(tempo)])
+            segs.append([round(a[0]), round(a[1]), round(b[0]), round(b[1]), round(t["w"]), round(tempo)])
             tempo += math.dist(a, b) / vel
     return {"vb": [0, 0, W, H], "d": svg.getCommands(), "segs": segs, "dur": round(tempo)}
 

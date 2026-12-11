@@ -1,6 +1,7 @@
 import { linkFixo, negocio } from "@/config/negocio";
 import { assinatura } from "@/content/tracos";
 import { BotaoWhatsApp } from "../BotaoWhatsApp";
+import { MOLDE_ASSINATURA } from "../Moldes";
 import { Traco } from "../Traco";
 
 export function ChamadaFinal() {
@@ -9,6 +10,7 @@ export function ChamadaFinal() {
       <div className="caixa final" data-revela>
         <Traco
           traco={assinatura}
+          molde={MOLDE_ASSINATURA}
           id="assinatura-final"
           rotulo={negocio.nomeCurto}
           escrita="rolagem"

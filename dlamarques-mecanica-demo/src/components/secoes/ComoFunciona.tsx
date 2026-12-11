@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { negocio } from "@/config/negocio";
 import { assinatura } from "@/content/tracos";
 import { Titulo } from "../Titulo";
+import { MOLDE_ASSINATURA } from "../Moldes";
 import { Traco } from "../Traco";
 
 const e = negocio.contato.endereco;
@@ -51,6 +52,7 @@ export function ComoFunciona() {
           <div className="folha-assina">
             <Traco
               traco={assinatura}
+              molde={MOLDE_ASSINATURA}
               id="assinatura-folha"
               rotulo={`Assinado, ${negocio.nomeCurto}`}
               escrita="rolagem"

@@ -1,4 +1,5 @@
 import { garantido } from "@/content/tracos";
+import { MOLDE_GARANTIDO } from "./Moldes";
 
 const ESTRELA = "M0-5.2l1.5 3.1 3.4.5-2.5 2.4.6 3.4L0 2.6l-3 1.6.6-3.4-2.5-2.4 3.4-.5Z";
 
@@ -41,8 +42,8 @@ export function Carimbo({ id, className, style }: { id: string; className?: stri
         </text>
         <rect x="16" y="78" width="168" height="44" fill="none" stroke="currentColor" strokeWidth="3" />
         <rect x="21" y="83" width="158" height="34" fill="none" stroke="currentColor" strokeWidth="1.2" />
-        <path
-          d={garantido.d}
+        <use
+          href={`#${MOLDE_GARANTIDO}`}
           fill="currentColor"
           transform={`translate(${100 - largura / 2} ${100 - altura / 2 + 2}) scale(${s})`}
         />

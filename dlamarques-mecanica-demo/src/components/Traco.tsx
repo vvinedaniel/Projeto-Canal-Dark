@@ -20,6 +20,8 @@ type Props = {
   atraso?: number;
   /** Mostra a pena acompanhando a escrita. */
   pena?: boolean;
+  /** Id de um contorno em <Moldes>: o desenho cheio o reaproveita em vez de repetir o caminho. */
+  molde?: string;
 };
 
 /**
@@ -36,6 +38,7 @@ export function Traco({
   velocidade = 1,
   atraso = 0,
   pena = false,
+  molde,
 }: Props) {
   const [, , w, h] = traco.vb;
   const anima = escrita !== "parado" && traco.segs.length > 0;
@@ -83,7 +86,11 @@ export function Traco({
           </g>
         </>
       )}
-      <path className="traco-cheio" d={traco.d} fill="currentColor" />
+      {molde ? (
+        <use className="traco-cheio" href={`#${molde}`} fill="currentColor" />
+      ) : (
+        <path className="traco-cheio" d={traco.d} fill="currentColor" />
+      )}
       {anima && pena && <Pena traco={traco} id={id} w={w} h={h} />}
     </svg>
   );
