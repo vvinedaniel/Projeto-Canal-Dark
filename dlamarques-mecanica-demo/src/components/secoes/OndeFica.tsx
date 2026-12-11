@@ -1,4 +1,6 @@
+import Image from "next/image";
 import { enderecoEmLinha, linkComoChegar, linkFixo, linkMapaIncorporado, negocio } from "@/config/negocio";
+import { fotos } from "@/content/fotos";
 import { BotaoWhatsApp } from "../BotaoWhatsApp";
 import { Icone } from "../Icones";
 import { Mapa } from "../Mapa";
@@ -21,6 +23,15 @@ export function OndeFica() {
                 {e.bairro} · {e.cidade} – {e.uf}
               </span>
             </address>
+            <figure className="onde-fachada">
+              <Image
+                src={fotos.fachadaRua.src}
+                alt={fotos.fachadaRua.alt}
+                sizes="(min-width: 960px) 480px, 92vw"
+                placeholder="blur"
+              />
+              <figcaption>É aqui: fachada com o letreiro preto e laranja da D’Lamarques.</figcaption>
+            </figure>
             <p className="onde-dica">Antes de vir, chama no WhatsApp para combinar o melhor horário para o seu carro.</p>
             <div className="onde-acoes">
               <a className="botao-linha" href={linkComoChegar()} target="_blank" rel="noopener noreferrer">

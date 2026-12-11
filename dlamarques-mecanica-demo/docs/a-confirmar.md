@@ -4,7 +4,7 @@ Site demonstrativo (ainda não contratado). Nada desta lista aparece como selo n
 confirmado fica `null` em `src/config/negocio.ts` e simplesmente não é exibido.
 
 Conferência feita em **10/12/2026** na ficha pública do Google Maps “D'Lamarques Mecânica Automotiva”
-(visualização sem login).
+(visualização sem login). Nota e total conferidos de novo em **11/12/2026** no cartão do mapa publicado: 4,9 (115).
 
 ## Dados que estão na página
 
@@ -18,6 +18,23 @@ Conferência feita em **10/12/2026** na ficha pública do Google Maps “D'Lamar
 | Total de avaliações | 115 | Ficha do Google, 10/12/2026 |
 | Assuntos citados (nº de avaliações) | preço 15, honestos 7, confiança 5, mão de obra 4, garantia 3, atendimento 3 | Filtros “Refinar avaliações” da ficha, 10/12/2026. O filtro “nota 4” ficou de fora (ambíguo). |
 | Mapa e “Como chegar” | place_id `ChIJ7bFCGdj63JQRAVmHNDQCvbU` | Ficha do Google (cid 13095625714706110721, id `0x94dcfad81942b1ed:0xb5bd023434875901`, −25,4899423 / −49,2426943) |
+
+### Fotos (geradas por `tools/gerar_fotos.py`, arquivos em `src/fotos/`)
+
+| Foto | Onde aparece | Origem |
+|---|---|---|
+| `fachada-entrada.jpg` (portão com o letreiro e o elevador) | Fundo do topo | Ficha do Google Maps da oficina, foto pública, consultada em 11/12/2026. Placas dos carros borradas. |
+| `fachada-rua.jpg` (fachada vista da rua) | “Onde fica”, ao lado do mapa | Ficha do Google Maps da oficina, foto pública, consultada em 11/12/2026. Placas e rosto do pedestre borrados. |
+| `servico-revisao.jpg` | Card “Revisão e troca de óleo” | Tim Mossholder, Unsplash `V37iTrYZz2E` |
+| `servico-freios.jpg` | Card “Freios” | Toby Hall, Unsplash `ii4XEyJEm_I` |
+| `servico-suspensao.jpg` | Card “Suspensão e direção” | Zoshua Colah, Unsplash `RDhXpNrafIU` |
+| `servico-embreagem.jpg` | Card “Embreagem” | Adhitya Sibikumar, Unsplash `QMliuxs0Xjs` |
+| `servico-motor.jpg` | Card “Motor” | Christian Buehner, Unsplash `Fd6osyVbtG4` |
+| `servico-arrefecimento.jpg` | Card “Arrefecimento” | Erik Mclean, Unsplash `j_O3lq1mbJY` |
+| `servico-outro.jpg` | Card “Não achou o seu caso?” | Mustafa Sheikhmouss, Unsplash `ZFIgxM5BP5g` |
+
+As fotos dos serviços são ilustrativas (Licença Unsplash: uso comercial livre), sem pessoas reconhecíveis, só mãos,
+peças e motores. Nenhuma tem interface de aplicativo ou perfil. O rodapé credita a ficha do Google e os autores.
 
 ### Depoimentos (copiados literalmente, com a grafia original)
 
@@ -38,10 +55,14 @@ WhatsApp no Google (não apareceu na visualização limitada, que mostra só 5 a
    horário pelo WhatsApp. A aba “Visão geral” da ficha não abriu sem login.
 2. **Ano de abertura e tempo de mercado.** O briefing fala em 2004 (~22 anos). Não aparece (`desde = null`).
    Cadastros de CNPJ mostram “D'Lamarques Auto Center Ltda” no nº 950 da mesma rua: confirmar se é a mesma empresa.
+   A foto da rua mostra, ao lado da oficina, um segundo letreiro com “Geometria · Balanceamento · Borr…”: perguntar
+   se é dele.
 3. **Lista de serviços.** A página mostra seis serviços de mecânica geral (revisão e troca de óleo, freios,
    suspensão e direção, embreagem, motor, arrefecimento), tirados do briefing e das avaliações (motor, radiador,
    ventoinha, embreagem). Confirmar se faz todos e se quer incluir outros (injeção, elétrica, ar-condicionado,
-   alinhamento etc. não foram listados para não inventar especialidade).
+   alinhamento etc. não foram listados para não inventar especialidade). O letreiro da fachada diz “Mecânica ·
+   Suspensão · Troca de óleo” (bate com a página) e o vizinho anuncia geometria e balanceamento: se for da oficina,
+   dá para acrescentar.
 4. **Garantia.** A página diz “serviço garantido” / “com garantia” (tema citado nas avaliações; serviço tem a
    garantia legal do CDC). Prazo e cobertura não aparecem: confirmar as condições antes de detalhar.
 5. **“Quem atende é o dono.”** Vem do briefing e das avaliações (“excelente atendimento por mesmo dono”). Confirmar
@@ -55,7 +76,9 @@ WhatsApp no Google (não apareceu na visualização limitada, que mostra só 5 a
 10. **Logo.** Redesenhado em vetor (Open Sans Bold, mesma família) a partir da imagem enviada; laranja estimado
     `#F08A4B` e sombra `#7A3B17`. Pedir o arquivo original e as cores oficiais
     (`public/marca/logo-dlamarques.svg`, `src/content/logo.ts`).
-11. **Fotos.** Nenhuma foto na página. Pedir fotos da fachada e da oficina (sem pessoas reconhecíveis sem autorização).
+11. **Fotos.** A fachada vem da ficha do Google (placas borradas) e os serviços são fotos ilustrativas do Unsplash
+    (tabela acima). Pedir ao dono fotos próprias da oficina por dentro, do elevador e de serviços feitos ali
+    (sem pessoas reconhecíveis sem autorização) para trocar as ilustrativas; e confirmar se ele autoriza usar as da ficha.
 12. **Depoimentos.** São públicos, mas vale avisar o dono e, se ele preferir, trocar por outros.
 13. **Assinatura e carimbo.** São desenhos tipográficos (fonte Birthstone Bounce), não a assinatura do dono; o rodapé
     avisa isso. Se o dono tiver rubrica própria, dá para vetorizar e usar no lugar.

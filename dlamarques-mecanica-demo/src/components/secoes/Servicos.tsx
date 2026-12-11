@@ -1,12 +1,17 @@
+import Image from "next/image";
 import type { CSSProperties } from "react";
+import { fotosServicos } from "@/content/fotos";
 import { linkWhatsApp, negocio } from "@/config/negocio";
 import { Carimbo } from "../Carimbo";
 import { Icone } from "../Icones";
 import { Titulo } from "../Titulo";
 
+/* 3 colunas no computador, 2 no tablet, 1 no celular */
+const TAMANHOS = "(min-width: 1100px) 360px, (min-width: 700px) 46vw, 92vw";
+
 export function Servicos() {
   return (
-    <section id="servicos" className="secao papel" aria-labelledby="t-servicos">
+    <section id="servicos" className="secao concreto" aria-labelledby="t-servicos">
       <div className="caixa">
         <Titulo rubrica="Serviços" id="t-servicos">
           Mecânica geral, do óleo ao motor.
@@ -19,11 +24,21 @@ export function Servicos() {
         <ul className="servicos-grade">
           {negocio.servicos.map((s, i) => (
             <li key={s.id} className="servico" data-revela style={{ "--i": i % 3 } as CSSProperties}>
-              <Carimbo id={`carimbo-${s.id}`} className="servico-carimbo" />
-              <div className="servico-topo">
-                <Icone nome={s.icone} className="servico-icone" />
-                <span className="servico-num">{String(i + 1).padStart(2, "0")}</span>
+              <div className="servico-foto">
+                <div className="servico-foto-recorte">
+                  <Image
+                    src={fotosServicos[s.id].src}
+                    alt={fotosServicos[s.id].alt}
+                    sizes={TAMANHOS}
+                    placeholder="blur"
+                  />
+                </div>
+                <Carimbo id={`carimbo-${s.id}`} className="servico-carimbo" />
               </div>
+              <span className="servico-num">
+                <Icone nome={s.icone} className="servico-icone" />
+                {String(i + 1).padStart(2, "0")}
+              </span>
               <h3>{s.titulo}</h3>
               <p>{s.texto}</p>
               <a className="servico-link" href={linkWhatsApp(s.mensagem)} target="_blank" rel="noopener noreferrer">
@@ -36,8 +51,15 @@ export function Servicos() {
             </li>
           ))}
           <li className="servico servico--outro" data-revela style={{ "--i": 0 } as CSSProperties}>
-            <div className="servico-topo">
-              <Icone nome="outro" className="servico-icone" />
+            <div className="servico-foto">
+              <div className="servico-foto-recorte">
+                <Image
+                  src={fotosServicos.outro.src}
+                  alt={fotosServicos.outro.alt}
+                  sizes="(min-width: 700px) 300px, 92vw"
+                  placeholder="blur"
+                />
+              </div>
             </div>
             <h3>Não achou o seu caso?</h3>
             <p>

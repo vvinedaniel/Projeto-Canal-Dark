@@ -45,7 +45,8 @@ Só `transform` e `opacity`, e nada escondido sem JavaScript ou com movimento re
 ```bash
 pip install uharfbuzz fonttools scikit-image scipy numpy pillow
 python3 tools/gerar_tracos.py     # assinatura, "4,9", "Garantido", logo vetorial e ícone da aba
-python3 tools/gerar_texturas.py   # texturas de papel e do carimbo
+python3 tools/gerar_texturas.py   # texturas de papel, concreto e do carimbo
+python3 tools/gerar_fotos.py      # baixa, borra placas, corta e trata as fotos (src/fotos/)
 ```
 
 ## Publicação

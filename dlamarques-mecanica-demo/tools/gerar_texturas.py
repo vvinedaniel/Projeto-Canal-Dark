@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Texturas geradas por código (nenhuma foto): papel marfim, papel preto e falhas de tinta do carimbo."""
+"""Texturas geradas por código (nenhuma foto): papel marfim, papel preto, falhas de tinta do carimbo
+e concreto claro (piso/parede de oficina)."""
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
@@ -56,5 +57,19 @@ falha = (base > 0.78) | (pont > 0.94)
 tinta = np.where(falha, 0.0, 1.0) * (0.82 + 0.18 * rng.random((m, m)))
 tinta_img = Image.fromarray((tinta * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7))
 salvar_alpha("carimbo.png", np.asarray(tinta_img, dtype=float) / 255, (255, 255, 255))
+# concreto claro: manchas largas + grão + poros escuros e alguns pontos de agregado claro.
+# Fica por último para não mudar a sequência aleatória das texturas acima.
+c = 400
+manchas = ruido_tileavel(c, 4)
+miudo = ruido_tileavel(c, 14)
+grao_c = np.asarray(Image.fromarray((rng.random((c, c)) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.5)), dtype=float) / 255
+poros = np.zeros((c, c))
+for _ in range(900):
+    x, y = rng.integers(0, c, 2)
+    r = rng.choice([1, 1, 1, 2])
+    poros[max(0, y - r + 1):y + r, max(0, x - r + 1):x + r] = rng.uniform(0.35, 0.8)
+poros = np.asarray(Image.fromarray((poros * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6)), dtype=float) / 255
+salvar_alpha("concreto.png", 0.10 * manchas + 0.05 * miudo + 0.07 * grao_c + 0.32 * poros, (38, 34, 30))
+
 for f in sorted(RAIZ.iterdir()):
     print(f.name, f.stat().st_size)

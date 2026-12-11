@@ -65,6 +65,13 @@
   background-size: 320px;
   color: var(--color-tinta);
 }
+/* seções claras: concreto de oficina (o papel fica só na folha do "Como funciona") */
+.concreto {
+  background-color: #e8e5e0;
+  background-image: url("/textura/concreto.webp");
+  background-size: 400px;
+  color: var(--color-tinta);
+}
 .tinta {
   background-color: var(--color-tinta);
   background-image: url("/textura/papel-preto.webp");
@@ -161,6 +168,23 @@
   }
 }
 
+/* telas muito estreitas (320 px com barra de rolagem = 305 px úteis): tudo cabe sem vazar */
+@media (max-width: 359px) {
+  .cabecalho-linha {
+    gap: 10px;
+  }
+  .cabecalho-logo {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+  .cabecalho-zap {
+    flex: none;
+    gap: 7px;
+    padding: 7px 12px 7px 10px;
+    font-size: 0.9rem;
+  }
+}
+
 /* ───────────────────────── topo ───────────────────────── */
 
 .heroi {
@@ -171,13 +195,48 @@
   overflow-x: clip;
   padding-block: clamp(36px, 7vw, 88px) clamp(64px, 9vw, 112px);
 }
-.heroi::before {
+/* Foto da oficina: no celular ocupa o alto do topo e escurece até o preto; no computador fica à
+   direita, com o texto à esquerda sobre o preto. */
+.heroi-foto {
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(420px, 118vw, 640px);
+}
+.heroi-foto img {
+  object-fit: cover;
+  object-position: 70% 40%;
+}
+.heroi-foto::after {
   content: "";
   position: absolute;
-  inset: -10% -20% auto;
-  height: 85%;
-  background: radial-gradient(closest-side, rgb(240 138 75 / 0.2), rgb(240 138 75 / 0.05) 55%, transparent);
-  pointer-events: none;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(11 11 11 / 0.62) 0%,
+    rgb(11 11 11 / 0.58) 40%,
+    rgb(11 11 11 / 0.82) 72%,
+    var(--color-tinta) 100%
+  );
+}
+@media (min-width: 1024px) {
+  .heroi {
+    display: flex;
+    align-items: center;
+    min-height: min(92vh, 900px);
+  }
+  .heroi-foto {
+    inset: 0 0 0 auto;
+    width: 66%;
+    height: auto;
+  }
+  .heroi-foto img {
+    object-position: 78% 50%;
+  }
+  .heroi-foto::after {
+    background:
+      linear-gradient(90deg, var(--color-tinta) 0%, rgb(11 11 11 / 0.78) 26%, rgb(11 11 11 / 0.3) 62%, rgb(11 11 11 / 0.18)),
+      linear-gradient(0deg, var(--color-tinta) 0%, transparent 22%);
+  }
 }
 .heroi-grade {
   position: relative;
@@ -185,6 +244,15 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
+}
+@media (min-width: 1024px) {
+  .heroi-grade {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .heroi-grade > * {
+    max-width: 600px;
+  }
 }
 .heroi-rubrica {
   font-size: clamp(0.7rem, 0.66rem + 0.2vw, 0.78rem);
@@ -203,7 +271,7 @@
   width: 100%;
   height: auto;
   color: var(--color-laranja);
-  filter: drop-shadow(0 0 28px rgb(240 138 75 / 0.25));
+  filter: drop-shadow(0 2px 18px rgb(0 0 0 / 0.65));
 }
 .heroi-carimbo {
   position: absolute;
@@ -310,6 +378,22 @@
 .heroi-nota .estrelas {
   font-size: 1.05rem;
   color: var(--color-papel);
+}
+@media (min-width: 1024px) {
+  .heroi-fio {
+    background: linear-gradient(90deg, rgb(244 239 230 / 0.85) 70%, transparent);
+    transform-origin: 0 50%;
+  }
+  .heroi-acoes {
+    align-items: flex-start;
+  }
+  .heroi-numeros {
+    justify-content: flex-start;
+  }
+  .heroi-carimbo {
+    right: -27%;
+    top: 56%;
+  }
 }
 
 /* entrada do topo: a assinatura escreve, depois o título aparece (só CSS, não espera o JS) */
@@ -820,41 +904,58 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 24px 24px 20px;
+  padding: 0 24px 20px;
   border-radius: 18px;
-  background: var(--color-papel-claro);
+  background: #fbfaf8;
   border: 1px solid rgb(11 11 11 / 0.1);
   box-shadow:
     0 1px 0 rgb(11 11 11 / 0.04),
-    0 22px 44px -30px rgb(60 40 20 / 0.45);
+    0 22px 44px -30px rgb(30 24 18 / 0.55);
   --carimbo-atraso: 480ms;
 }
-.servico-topo {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 84px;
-  padding-right: 92px;
+/* foto da peça no alto do cartão; o carimbo bate na borda de baixo da foto */
+.servico-foto {
+  position: relative;
+  margin: 0 -24px 14px;
 }
-.servico-icone {
-  width: 46px;
-  height: 46px;
-  flex: none;
-  color: var(--color-tinta);
+.servico-foto-recorte {
+  overflow: hidden;
+  aspect-ratio: 3 / 2;
+  border-radius: 17px 17px 0 0;
+  background: #1a1714;
+}
+.servico-foto-recorte img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.servico-carimbo {
+  position: absolute;
+  right: 12px;
+  bottom: -46px;
+  width: 96px;
+  --carimbo-cor: var(--color-laranja);
+  mix-blend-mode: normal;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25));
 }
 .servico-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--font-serifa);
   font-style: italic;
   font-size: 1.05rem;
   color: var(--color-laranja-texto);
 }
-.servico-carimbo {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 94px;
+.servico-icone {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  color: var(--color-tinta);
 }
 .servico h3 {
+  padding-right: 92px;
   font-family: var(--font-serifa);
   font-weight: 600;
   font-size: 1.55rem;
@@ -910,34 +1011,46 @@
   color: var(--color-papel);
   border-color: var(--color-tinta);
 }
-.servico--outro .servico-icone {
-  color: var(--color-laranja);
+.servico--outro h3 {
+  padding-right: 0;
 }
 .servico--outro p {
   color: var(--color-cinza-tinta);
 }
-.servico--outro .servico-topo {
-  padding-right: 0;
-  min-height: 0;
+.servico--outro .servico-link {
+  color: var(--color-laranja);
+  border-top-color: rgb(244 239 230 / 0.18);
 }
 @media (min-width: 700px) {
   .servico--outro {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(200px, 300px) minmax(0, 1fr) auto;
     align-items: center;
-    gap: 6px 26px;
-    padding: 26px 30px;
+    gap: 6px 28px;
+    padding: 0 30px 0 0;
   }
-  .servico--outro .servico-topo {
-    grid-row: span 2;
+  .servico--outro .servico-foto {
+    grid-row: 1 / span 2;
+    align-self: stretch;
+    margin: 0;
+  }
+  .servico--outro .servico-foto-recorte {
+    height: 100%;
+    min-height: 170px;
+    aspect-ratio: auto;
+    border-radius: 17px 0 0 17px;
   }
   .servico--outro h3 {
     grid-column: 2;
+    align-self: end;
+    padding-top: 24px;
   }
   .servico--outro p {
     grid-column: 2;
+    align-self: start;
     max-width: 44rem;
+    padding-bottom: 24px;
   }
   .servico--outro .servico-link {
     grid-column: 3;
@@ -950,10 +1063,6 @@
   .servico--outro .servico-link .seta {
     margin-left: 8px;
   }
-}
-.servico--outro .servico-link {
-  color: var(--color-laranja);
-  border-top-color: rgb(244 239 230 / 0.18);
 }
 
 /* ───────────────────────── avaliações ───────────────────────── */
@@ -1302,7 +1411,16 @@
 @media (min-width: 960px) {
   .onde-grade {
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    align-items: center;
+    align-items: start;
+  }
+  /* a coluna da esquerda ficou alta com a foto da fachada: o mapa acompanha a leitura */
+  .onde-grade > :last-child {
+    position: sticky;
+    top: 104px;
+    margin-top: clamp(24px, 4vw, 56px);
+  }
+  .onde-grade .mapa {
+    aspect-ratio: 1;
   }
 }
 .onde-endereco {
@@ -1319,6 +1437,24 @@
   display: block;
   margin-top: 6px;
   font-size: 1.08rem;
+  color: var(--color-cinza-tinta);
+}
+.onde-fachada {
+  margin-top: 22px;
+}
+.onde-fachada img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: 50% 42%;
+  border-radius: 10px;
+  box-shadow: 0 24px 48px -28px rgb(0 0 0 / 0.9);
+}
+.onde-fachada figcaption {
+  margin-top: 10px;
+  font-size: 0.9rem;
   color: var(--color-cinza-tinta);
 }
 .onde-dica {
@@ -1497,6 +1633,19 @@
 .barra-ligar svg {
   width: 22px;
   height: 22px;
+}
+@media (max-width: 359px) {
+  .barra-movel {
+    gap: 8px;
+    padding-inline: 8px;
+  }
+  .barra-movel .botao {
+    min-width: 0;
+  }
+  .barra-ligar {
+    width: 48px;
+    height: 48px;
+  }
 }
 @media (min-width: 768px) {
   .barra-movel {

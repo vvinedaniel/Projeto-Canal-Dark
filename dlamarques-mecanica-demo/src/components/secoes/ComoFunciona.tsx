@@ -32,7 +32,7 @@ function Tique() {
 export function ComoFunciona() {
   const fimDosTiques = 500 + PASSOS.length * 480 + 200;
   return (
-    <section id="como-funciona" className="secao papel" aria-labelledby="t-como">
+    <section id="como-funciona" className="secao concreto" aria-labelledby="t-como">
       <div className="caixa como-grade">
         <div>
           <Titulo rubrica="Como funciona" id="t-como">

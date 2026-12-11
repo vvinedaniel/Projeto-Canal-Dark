@@ -1,4 +1,5 @@
 import { linkComoChegar, linkFichaGoogle, linkFixo, linkWhatsApp, negocio } from "@/config/negocio";
+import { fotosServicos } from "@/content/fotos";
 import { Logo } from "../Logo";
 
 export function Rodape() {
@@ -53,6 +54,17 @@ export function Rodape() {
           <p>
             Nota, avaliações e assuntos citados vêm da ficha da oficina no Google, conferida em {google.avaliacoes.conferidoEm}.
             A assinatura e o carimbo são desenhos tipográficos, não a assinatura do dono.
+          </p>
+          <p>
+            Fotos da fachada: ficha da oficina no Google (placas borradas). Fotos dos serviços, ilustrativas:{" "}
+            {Object.values(fotosServicos).map((f, i, todas) => (
+              <span key={f.origem}>
+                <a href={f.origem} target="_blank" rel="noopener noreferrer">
+                  {f.credito.replace(" / Unsplash", "")}
+                </a>
+                {i < todas.length - 1 ? ", " : " (Unsplash)."}
+              </span>
+            ))}
           </p>
         </div>
       </div>

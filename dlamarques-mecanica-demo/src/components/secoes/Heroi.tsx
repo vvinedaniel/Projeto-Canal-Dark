@@ -1,5 +1,7 @@
+import Image from "next/image";
 import type { CSSProperties } from "react";
 import { linkFichaGoogle, linkFixo, linkWhatsApp, negocio, notaFormatada } from "@/config/negocio";
+import { fotos } from "@/content/fotos";
 import { assinatura } from "@/content/tracos";
 import { BotaoWhatsApp } from "../BotaoWhatsApp";
 import { Carimbo } from "../Carimbo";
@@ -18,6 +20,17 @@ export function Heroi() {
   const { contato, google } = negocio;
   return (
     <section id="topo" className="heroi tinta" aria-labelledby="titulo-topo">
+      {/* a oficina de verdade, atrás da assinatura (foto da ficha no Google, placas borradas) */}
+      <div className="heroi-foto">
+        <Image
+          src={fotos.fachadaEntrada.src}
+          alt={fotos.fachadaEntrada.alt}
+          fill
+          preload
+          sizes="(min-width: 1024px) 66vw, 100vw"
+          placeholder="blur"
+        />
+      </div>
       <div className="caixa heroi-grade">
         <p className="heroi-rubrica entra" style={t(0)}>
           Oficina mecânica no {contato.endereco.bairro} · {contato.endereco.cidade}

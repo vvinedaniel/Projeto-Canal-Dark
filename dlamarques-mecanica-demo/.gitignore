@@ -42,3 +42,4 @@ next-env.d.ts
 
 # fontes baixadas pelo gerador de traços
 tools/.fontes/
+tools/.fotos/

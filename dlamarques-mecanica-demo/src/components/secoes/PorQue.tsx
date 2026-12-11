@@ -25,7 +25,7 @@ export function PorQue() {
   const a = negocio.google.avaliacoes;
   const maior = Math.max(...a.temas.map((t) => t.mencoes));
   return (
-    <section id="por-que" className="secao papel" aria-labelledby="t-porque">
+    <section id="por-que" className="secao concreto" aria-labelledby="t-porque">
       <div className="caixa">
         <Titulo rubrica={`Por que a ${negocio.nomeCurto}`} id="t-porque">
           O que os clientes mais repetem.
