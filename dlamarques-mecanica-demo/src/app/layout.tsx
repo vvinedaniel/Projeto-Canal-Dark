@@ -1,15 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Newsreader, Open_Sans } from "next/font/google";
+import { Barlow_Condensed, Open_Sans } from "next/font/google";
 import { negocio } from "@/config/negocio";
 import "./globals.css";
 
-/* Títulos: serifa editorial. Texto: Open Sans, a mesma família do logo.
-   A assinatura e o carimbo são desenhos vetoriais (src/content/tracos.ts): não carregam fonte. */
-const serifa = Newsreader({
+/* Títulos: letra condensada e pesada, em caixa alta, como placa e letreiro de oficina.
+   Texto: Open Sans, a mesma família do logo e do letreiro da fachada. */
+const letreiro = Barlow_Condensed({
   subsets: ["latin"],
-  style: ["normal", "italic"],
-  axes: ["opsz"],
-  variable: "--fonte-serifa",
+  weight: ["600", "700", "800"],
+  variable: "--fonte-letreiro",
   display: "swap",
 });
 
@@ -21,7 +20,7 @@ const sans = Open_Sans({
 
 const titulo = `${negocio.nome} | Oficina mecânica no Boqueirão, Curitiba`;
 const descricao =
-  "Mecânica geral no Boqueirão, em Curitiba: revisão, freios, suspensão, embreagem, motor e arrefecimento. Nota 4,9 no Google. Chame no WhatsApp.";
+  "Oficina mecânica no Boqueirão, em Curitiba: mecânica geral, suspensão e troca de óleo. Nota 4,9 no Google. Chame no WhatsApp.";
 
 export const metadata: Metadata = {
   title: titulo,
@@ -45,7 +44,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#0b0b0b",
-  colorScheme: "light",
+  colorScheme: "dark",
   viewportFit: "cover",
 };
 
@@ -55,7 +54,7 @@ const marcaJs = "document.documentElement.classList.add('js')";
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${serifa.variable} ${sans.variable}`} suppressHydrationWarning>
+    <html lang="pt-BR" className={`${letreiro.variable} ${sans.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: marcaJs }} />
       </head>

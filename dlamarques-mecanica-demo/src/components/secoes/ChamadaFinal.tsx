@@ -1,32 +1,29 @@
+import type { CSSProperties } from "react";
 import { linkFixo, negocio } from "@/config/negocio";
-import { assinatura } from "@/content/tracos";
 import { BotaoWhatsApp } from "../BotaoWhatsApp";
-import { MOLDE_ASSINATURA } from "../Moldes";
-import { Traco } from "../Traco";
+
+const LINHAS = ["Conta o que", "o carro está", "fazendo."];
 
 export function ChamadaFinal() {
   return (
-    <section id="contato" className="secao laranja" aria-labelledby="t-final">
-      <div className="caixa final" data-revela>
-        <Traco
-          traco={assinatura}
-          molde={MOLDE_ASSINATURA}
-          id="assinatura-final"
-          rotulo={negocio.nomeCurto}
-          escrita="rolagem"
-          velocidade={0.6}
-          atraso={300}
-          className="final-assinatura"
-        />
-        <h2 id="t-final">Conta o que o carro está fazendo.</h2>
-        <p className="final-texto">
-          Manda uma mensagem com o modelo do carro e o que está acontecendo. A conversa começa por aí, sem
-          compromisso.
-        </p>
-        <BotaoWhatsApp cor="tinta" comNumero />
-        <p className="final-fixo">
-          Prefere ligar? Fixo <a href={linkFixo()}>{negocio.contato.fixoExibicao}</a>
-        </p>
+    <section id="contato" className="secao final" aria-labelledby="t-final">
+      <div className="caixa final-grade" data-revela>
+        <h2 id="t-final" className="final-h2">
+          {LINHAS.map((l, i) => (
+            <span key={l} className="linha">
+              <span style={{ "--i": i } as CSSProperties}>{l}</span>{" "}
+            </span>
+          ))}
+        </h2>
+        <div className="final-acao">
+          <p className="final-texto">
+            Manda uma mensagem com o modelo do carro e o que está acontecendo. A conversa começa por aí.
+          </p>
+          <BotaoWhatsApp cor="preto" comNumero />
+          <p className="final-fixo">
+            Prefere ligar? Fixo <a href={linkFixo()}>{negocio.contato.fixoExibicao}</a>
+          </p>
+        </div>
       </div>
     </section>
   );

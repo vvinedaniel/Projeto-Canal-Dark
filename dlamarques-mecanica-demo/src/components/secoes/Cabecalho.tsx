@@ -4,9 +4,9 @@ import { Logo } from "../Logo";
 
 export function Cabecalho() {
   return (
-    <header className="cabecalho tinta">
+    <header className="cabecalho chapa">
       <div className="caixa cabecalho-linha">
-        <a href="#topo" aria-label={`${negocio.nome}: início`}>
+        <a href="#topo" className="cabecalho-marca" aria-label={`${negocio.nome}: início`}>
           <Logo className="cabecalho-logo" titulo={false} />
         </a>
         <nav className="cabecalho-nav" aria-label="Seções">

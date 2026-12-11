@@ -16,12 +16,14 @@ export type Depoimento = {
 };
 
 export type Servico = {
-  id: string;
+  id: "mecanica" | "suspensao" | "oleo" | "motor" | "radiador" | "embreagem";
   titulo: string;
+  /** Sintomas comuns, para o cliente se reconhecer. Nada de promessa sobre o serviço. */
   texto: string;
   /** Mensagem própria que abre no WhatsApp. */
   mensagem: string;
-  icone: "oleo" | "freio" | "suspensao" | "embreagem" | "motor" | "arrefecimento";
+  /** De onde veio o serviço: o letreiro da fachada ou o que os clientes citam (avaliações e briefing). */
+  fonte: "letreiro" | "clientes";
 };
 
 export const negocio = {
@@ -58,9 +60,11 @@ export const negocio = {
     avaliacoes: {
       nota: 4.9,
       total: 115,
-      /** Data em que nota, total e temas foram conferidos na ficha. */
-      conferidoEm: "10/12/2026",
-      /** Temas que o próprio Google destaca nas avaliações, com o número de menções. */
+      /** Data em que nota e total foram conferidos na ficha. */
+      conferidoEm: "11/12/2026",
+      /** Data em que os temas e os depoimentos foram copiados da ficha. */
+      temasConferidosEm: "10/12/2026",
+      /** Temas que o próprio Google destaca nas avaliações, com o número de avaliações que citam cada um. */
       temas: [
         { tema: "preço", mencoes: 15 },
         { tema: "honestos", mencoes: 7 },
@@ -100,49 +104,53 @@ export const negocio = {
     outro: "Olá! Vim pelo site e queria explicar o que o meu carro está fazendo.",
   },
 
-  /** Mecânica geral (lista completa a confirmar com o dono). */
+  /**
+   * Só o que tem fonte: o letreiro da fachada diz "Mecânica · Suspensão · Troca de óleo";
+   * motor, radiador e ventoinha estão na avaliação do Otavio; a troca de embreagem foi citada por
+   * um cliente (briefing). Lista completa: a confirmar com o dono (docs/a-confirmar.md).
+   */
   servicos: [
     {
-      id: "revisao",
-      titulo: "Revisão e troca de óleo",
-      texto: "Óleo, filtros e os itens da revisão no tempo certo, para o carro não deixar você na mão.",
-      mensagem: "Olá! Vim pelo site e gostaria de um orçamento de revisão e troca de óleo.",
-      icone: "oleo",
-    },
-    {
-      id: "freios",
-      titulo: "Freios",
-      texto: "Pastilhas, discos e fluido. Se o pedal mudou ou apareceu barulho ao frear, vale olhar logo.",
-      mensagem: "Olá! Vim pelo site e gostaria de um orçamento para os freios.",
-      icone: "freio",
+      id: "mecanica",
+      titulo: "Mecânica geral",
+      texto: "Barulho novo, luz acesa no painel, carro diferente do normal. Conta o que está acontecendo.",
+      mensagem: "Olá! Vim pelo site e gostaria de um orçamento de mecânica geral.",
+      fonte: "letreiro",
     },
     {
       id: "suspensao",
-      titulo: "Suspensão e direção",
-      texto: "Amortecedores, buchas e terminais. Para o carro que bate seco, puxa para um lado ou faz barulho no buraco.",
-      mensagem: "Olá! Vim pelo site e gostaria de um orçamento de suspensão e direção.",
-      icone: "suspensao",
+      titulo: "Suspensão",
+      texto: "Carro batendo seco, barulho no buraco ou puxando para um lado.",
+      mensagem: "Olá! Vim pelo site e gostaria de um orçamento de suspensão.",
+      fonte: "letreiro",
     },
     {
-      id: "embreagem",
-      titulo: "Embreagem",
-      texto: "Pedal duro, carro patinando ou trepidando na saída? Troca do conjunto de embreagem.",
-      mensagem: "Olá! Vim pelo site e gostaria de um orçamento de embreagem.",
-      icone: "embreagem",
+      id: "oleo",
+      titulo: "Troca de óleo",
+      texto: "Chegou a quilometragem ou o prazo da troca? Chama e combina o dia.",
+      mensagem: "Olá! Vim pelo site e gostaria de um orçamento de troca de óleo.",
+      fonte: "letreiro",
     },
     {
       id: "motor",
       titulo: "Motor",
-      texto: "Do barulho estranho ao serviço mais pesado: diagnóstico e reparo do motor.",
+      texto: "Falhando, perdendo força ou com barulho estranho? Melhor não esperar piorar.",
       mensagem: "Olá! Vim pelo site e gostaria de um orçamento de serviço no motor.",
-      icone: "motor",
+      fonte: "clientes",
     },
     {
-      id: "arrefecimento",
-      titulo: "Arrefecimento",
-      texto: "Radiador, ventoinha, bomba d’água e mangueiras. Temperatura subindo não é para esperar.",
-      mensagem: "Olá! Vim pelo site e gostaria de um orçamento de radiador e arrefecimento.",
-      icone: "arrefecimento",
+      id: "radiador",
+      titulo: "Radiador e ventoinha",
+      texto: "Ponteiro da temperatura subindo, água sumindo ou ventoinha que não liga.",
+      mensagem: "Olá! Vim pelo site e gostaria de um orçamento de radiador e ventoinha.",
+      fonte: "clientes",
+    },
+    {
+      id: "embreagem",
+      titulo: "Embreagem",
+      texto: "Pedal duro, carro patinando ou trepidando na saída.",
+      mensagem: "Olá! Vim pelo site e gostaria de um orçamento de embreagem.",
+      fonte: "clientes",
     },
   ] as Servico[],
 } as const;

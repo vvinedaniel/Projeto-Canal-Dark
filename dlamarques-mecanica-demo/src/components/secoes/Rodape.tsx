@@ -6,12 +6,12 @@ export function Rodape() {
   const { contato, google } = negocio;
   const e = contato.endereco;
   return (
-    <footer className="rodape tinta">
+    <footer className="rodape chapa">
       <div className="caixa">
         <div className="rodape-grade">
           <div>
             <Logo className="rodape-logo" />
-            <p className="mt-4 max-w-xs">Oficina de mecânica geral no {e.bairro}, em {e.cidade}.</p>
+            <p className="rodape-sobre">Oficina de mecânica geral no {e.bairro}, em {e.cidade}.</p>
           </div>
           <div>
             <h3>Contato</h3>
@@ -52,8 +52,9 @@ export function Rodape() {
             Site demonstrativo: uma proposta de site para a {negocio.nome}. Ainda não é o site oficial da oficina.
           </p>
           <p>
-            Nota, avaliações e assuntos citados vêm da ficha da oficina no Google, conferida em {google.avaliacoes.conferidoEm}.
-            A assinatura e o carimbo são desenhos tipográficos, não a assinatura do dono.
+            Nota e número de avaliações conferidos na ficha da oficina no Google em {google.avaliacoes.conferidoEm};
+            depoimentos e assuntos citados, em {google.avaliacoes.temasConferidosEm}. Serviços: os do letreiro da
+            fachada e os citados por clientes.
           </p>
           <p>
             Fotos da fachada: ficha da oficina no Google (placas borradas). Fotos dos serviços, ilustrativas:{" "}

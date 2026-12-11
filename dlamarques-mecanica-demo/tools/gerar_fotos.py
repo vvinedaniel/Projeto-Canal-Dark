@@ -45,13 +45,12 @@ FOTOS = {
         "saturacao": 0.85,
         "largura": 1280,
     },
-    "servico-revisao": {"url": UNSPLASH + "photo-1487754180451-c456f719a1fc", "foco": (0.5, 0.55)},
-    "servico-freios": {"url": UNSPLASH + "photo-1696494561430-de087dd0bd69", "foco": (0.5, 0.5)},
+    "servico-oleo": {"url": UNSPLASH + "photo-1487754180451-c456f719a1fc", "foco": (0.5, 0.55)},
     "servico-suspensao": {"url": UNSPLASH + "photo-1769218402167-b0ef15eaf7cc", "foco": (0.5, 0.5)},
     "servico-embreagem": {"url": UNSPLASH + "photo-1774977866250-89aec8731911", "foco": (0.5, 0.55)},
     "servico-motor": {"url": UNSPLASH + "photo-1619642751034-765dfdf7c58e", "foco": (0.45, 0.5)},
-    "servico-arrefecimento": {"url": UNSPLASH + "photo-1795575634160-1306791fc891", "foco": (0.45, 0.5)},
-    "servico-outro": {"url": UNSPLASH + "photo-1792793195955-215d901ef9fc", "foco": (0.55, 0.5)},
+    "servico-radiador": {"url": UNSPLASH + "photo-1795575634160-1306791fc891", "foco": (0.45, 0.5)},
+    "servico-mecanica": {"url": UNSPLASH + "photo-1792793195955-215d901ef9fc", "foco": (0.55, 0.5)},
 }
 
 

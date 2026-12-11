@@ -1,13 +1,13 @@
 import type { StaticImageData } from "next/image";
 import fachadaEntrada from "@/fotos/fachada-entrada.jpg";
 import fachadaRua from "@/fotos/fachada-rua.jpg";
-import arrefecimento from "@/fotos/servico-arrefecimento.jpg";
 import embreagem from "@/fotos/servico-embreagem.jpg";
-import freios from "@/fotos/servico-freios.jpg";
+import mecanica from "@/fotos/servico-mecanica.jpg";
 import motor from "@/fotos/servico-motor.jpg";
-import outro from "@/fotos/servico-outro.jpg";
-import revisao from "@/fotos/servico-revisao.jpg";
+import oleo from "@/fotos/servico-oleo.jpg";
+import radiador from "@/fotos/servico-radiador.jpg";
 import suspensao from "@/fotos/servico-suspensao.jpg";
+import type { Servico } from "@/config/negocio";
 
 /**
  * Fotos da página (tratadas por tools/gerar_fotos.py).
@@ -34,18 +34,12 @@ export const fotos = {
   },
 } satisfies Record<string, Foto>;
 
-export const fotosServicos: Record<string, Foto> = {
-  revisao: {
-    src: revisao,
-    alt: "Óleo novo sendo colocado no motor",
-    credito: "Tim Mossholder / Unsplash",
-    origem: unsplash("V37iTrYZz2E"),
-  },
-  freios: {
-    src: freios,
-    alt: "Disco e pinça de freio",
-    credito: "Toby Hall / Unsplash",
-    origem: unsplash("ii4XEyJEm_I"),
+export const fotosServicos: Record<Servico["id"], Foto> = {
+  mecanica: {
+    src: mecanica,
+    alt: "Mecânico procurando a causa de um problema no motor",
+    credito: "Mustafa Sheikhmouss / Unsplash",
+    origem: unsplash("ZFIgxM5BP5g"),
   },
   suspensao: {
     src: suspensao,
@@ -53,11 +47,11 @@ export const fotosServicos: Record<string, Foto> = {
     credito: "Zoshua Colah / Unsplash",
     origem: unsplash("RDhXpNrafIU"),
   },
-  embreagem: {
-    src: embreagem,
-    alt: "Pedais de embreagem, freio e acelerador",
-    credito: "Adhitya Sibikumar / Unsplash",
-    origem: unsplash("QMliuxs0Xjs"),
+  oleo: {
+    src: oleo,
+    alt: "Óleo novo sendo colocado no motor",
+    credito: "Tim Mossholder / Unsplash",
+    origem: unsplash("V37iTrYZz2E"),
   },
   motor: {
     src: motor,
@@ -65,16 +59,16 @@ export const fotosServicos: Record<string, Foto> = {
     credito: "Christian Buehner / Unsplash",
     origem: unsplash("Fd6osyVbtG4"),
   },
-  arrefecimento: {
-    src: arrefecimento,
+  radiador: {
+    src: radiador,
     alt: "Reservatório de água do radiador",
     credito: "Erik Mclean / Unsplash",
     origem: unsplash("j_O3lq1mbJY"),
   },
-  outro: {
-    src: outro,
-    alt: "Mecânico procurando a causa de um problema no motor",
-    credito: "Mustafa Sheikhmouss / Unsplash",
-    origem: unsplash("ZFIgxM5BP5g"),
+  embreagem: {
+    src: embreagem,
+    alt: "Pedais de embreagem, freio e acelerador",
+    credito: "Adhitya Sibikumar / Unsplash",
+    origem: unsplash("QMliuxs0Xjs"),
   },
 };
