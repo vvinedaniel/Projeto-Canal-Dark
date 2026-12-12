@@ -7,7 +7,9 @@ acréscimo. O que não foi conferido ficou fora do site; o que precisa de respos
 
 1. **CEP.** As fontes divergem: 49020-085 (cadastro do CNPJ) × 49020-535 (página de inauguração).
    O site não mostra CEP. Quando ela confirmar, basta preencher `contato.cep` em `src/config/negocio.ts`;
-   ele aparece sozinho no endereço da seção "Consultório" e no rodapé.
+   ele aparece sozinho no endereço da seção "Consultório" e no rodapé. Pista: o Google Maps associa o
+   endereço a 49020-535 (12/12/2026). Por isso o mapa do site é centrado na coordenada do endereço, sem
+   busca, porque com busca o Google abre um cartão que mostra esse CEP.
 2. **Horários reais de atendimento.** Faltam dias, horas, duração de cada serviço e intervalo entre
    atendimentos. A agenda usa uma grade ilustrativa (seg–sex 9h, 10h30, 13h30, 15h e 16h30; sábado 9h e
    10h30; domingo fechado), com o aviso "Demonstração: horários ilustrativos." Com os horários reais:
@@ -45,16 +47,20 @@ acréscimo. O que não foi conferido ficou fora do site; o que precisa de respos
 
 | Dado no site | Fonte | Situação |
 |---|---|---|
-| Nome "Dra. Ivony Souza", especialidade "Estética regenerativa" | Lista da responsável pela demo (perfil @dra.ivonysouza) | Conferido em 11/12/2026 |
-| "Rejuvenescimento natural e planejado"; resultado "construído em camadas, no tempo"; avaliação antes de qualquer protocolo | Idem | Conferido em 11/12/2026 |
-| Esteticista pós-graduada em Estética Avançada; pós-graduanda em Cosmetologia | Idem | Conferido em 11/12/2026 |
-| WhatsApp (79) 99919-7876 | Idem | Conferido em 11/12/2026 |
-| Rua Ananias Azevedo, 159, Sala 12, 1º andar, Treze de Julho, Aracaju/SE | Idem | Conferido em 11/12/2026 (CEP fora, ver item 1) |
-| Inaugurado em 18/11/2026 | Idem | Conferido em 11/12/2026 |
-| 10 tratamentos, 5 tecnologias, 3 cuidados de bem-estar (nomes exatos) | Idem | Conferido em 11/12/2026 |
-| "Em breve: Sobrancelhas" | Idem | Sem nome e sem serviços, de propósito |
-| Instagram @dra.ivonysouza | Idem | Só como texto discreto no rodapé |
-| Horários da agenda | Inventados para a demonstração | Marcados como ilustrativos na tela |
+| Nome "Dra. Ivony Souza", especialidade "Estética regenerativa" | Perfil @dra.ivonysouza | Conferido em 11/12/2026 |
+| "Rejuvenescimento natural e planejado"; resultado "construído em camadas, no tempo"; avaliação antes de qualquer protocolo | Perfil @dra.ivonysouza | Conferido em 11/12/2026 |
+| Esteticista pós-graduada em Estética Avançada; pós-graduanda em Cosmetologia | Página de inauguração | Conferido em 11/12/2026 |
+| Atendimento somente com hora marcada | Perfil comercial do WhatsApp | Conferido em 11/12/2026 |
+| WhatsApp (79) 99919-7876 | Perfil comercial do WhatsApp | Conferido em 11/12/2026 |
+| Rua Ananias Azevedo, 159, Sala 12, 1º andar, Treze de Julho, Aracaju/SE | Lista conferida | Conferido em 11/12/2026 (CEP fora, ver item 1) |
+| Inaugurado em 18/11/2026 | Lista conferida | Conferido em 11/12/2026 |
+| 10 tratamentos e 5 tecnologias (nomes exatos, agrupados como ela agrupa) | Perfil comercial do WhatsApp | Conferido em 11/12/2026 |
+| Cuidados e bem-estar: drenagem linfática, massagem relaxante, ritual com pedras quentes | Página de inauguração | Conferido em 11/12/2026 |
+| "Em breve: Sobrancelhas" | Lista conferida | Sem nome e sem serviços, de propósito |
+| Instagram @dra.ivonysouza | Perfil | Só como texto discreto no rodapé |
+| Horários da agenda | Inventados para a demonstração | Aviso discreto na agenda: "Demonstração: horários ilustrativos." |
+
+A página não tem nenhum selo de "a confirmar": o que falta está só neste arquivo.
 
 ## O que ficou fora do site, e por quê
 

@@ -156,9 +156,17 @@ export function linkComoChegar(): string {
 }
 
 /**
- * Mapa incorporado pela busca do endereço: o pino fica no centro do quadro, onde a página
- * desenha o ponto que pulsa. Não há ficha comercial do consultório no Google para usar.
+ * Ponto que o próprio Google Maps dá para "Rua Ananias Azevedo, 159 – Treze de Julho, Aracaju – SE"
+ * (lido do mapa incorporado em 12/12/2026).
+ */
+const PONTO_DO_ENDERECO = { lat: -10.9335644, lng: -37.0506973 };
+
+/**
+ * Mapa incorporado centrado no ponto do endereço, SEM busca: com busca (q=), o Google abre um cartão
+ * com o CEP, e o CEP não pode aparecer enquanto as fontes divergem. O centro do quadro é o endereço,
+ * e ali a página desenha o ponto que pulsa. Não há ficha comercial do consultório no Google para usar.
  */
 export function linkMapaIncorporado(): string {
-  return `https://www.google.com/maps?q=${enc(enderecoParaMapa())}&z=17&hl=pt-BR&output=embed`;
+  const { lat, lng } = PONTO_DO_ENDERECO;
+  return `https://www.google.com/maps?ll=${lat},${lng}&z=17&hl=pt-BR&output=embed`;
 }
