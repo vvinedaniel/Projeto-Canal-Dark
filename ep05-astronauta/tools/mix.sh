@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-DUR=121.0
+DUR=94.0
 VOICE_LUFS=-16      # referência da voz antes da soma (os ganhos da cue list em sfx.py contam com isso)
 TARGET=-14          # LUFS integrado final
 LIMIT_DB=-1.5       # teto do limitador (sobre sinal 4x sobreamostrado ~ true peak)
