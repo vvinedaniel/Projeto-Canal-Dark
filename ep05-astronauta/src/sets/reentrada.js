@@ -82,9 +82,9 @@ export function create(L, { PH, def }) {
       void main(){ float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
         float n = texture2D(uNoise, vP.xz * 0.35 + vec2(uT * 0.9, -uT * 1.3)).g;
         float tip = smoothstep(0.0, 1.0, vP.y);                 // mais quente na ponta
-        float a = (0.35 + 1.6 * pow(f, 2.0)) * (0.65 + 0.7 * n) * (0.5 + 0.8 * tip) * uK;
+        float a = (0.06 + 1.1 * pow(f, 3.0)) * (0.6 + 0.8 * n) * (0.4 + 0.8 * tip) * uK;
         vec3 c = mix(vec3(1.0, 0.32, 0.06), vec3(1.0, 0.85, 0.55), tip * 0.7 + n * 0.3);
-        gl_FragColor = vec4(c * a * 1.6, 1.0); }`
+        gl_FragColor = vec4(c * a, 1.0); }`
   }));
   shock.frustumCulled = false; shock.renderOrder = 22; orbit.add(shock);
   const fireTex = glowTex(128, [[0, 'rgba(255,255,255,1)'], [0.15, 'rgba(255,230,170,0.9)'], [0.4, 'rgba(255,140,50,0.35)'], [1, 'rgba(255,90,20,0)']]);
@@ -151,14 +151,14 @@ export function create(L, { PH, def }) {
   const railO = L.camRail([
     { t: 74.3, p: [W0.dot(HD), W0.y, W0.dot(SD)], l: [0, -3.6, 0], fov: 36 },
     { t: 75.4, p: [12, 2, -27], l: [-1, 0, 2], fov: 38 },
-    { t: 76.5, p: [24, 4, -26], l: [5, -3, 1], fov: 40 },
-    { t: 77.5, p: [5, 24, -70], l: [30, -24, 0], fov: 42 },
-    { t: 78.6, p: [-19, 7.5, -21], l: [16, -7, 2], fov: 42 },
-    { t: 80.0, p: [-13, 4.5, -15], l: [10, -3.5, 1], fov: 40 },
-    { t: 81.3, p: [4, 5.5, -18.5], l: [2, -1.5, 0], fov: 40 },
-    { t: 82.6, p: [-14, 10, -32], l: [10, -6, 0], fov: 42 },
-    { t: 83.8, p: [-55, 22, -42], l: [30, -16, 0], fov: 44 },
-    { t: 84.6, p: [-48, 18, -30], l: [45, -26, 0], fov: 46 },
+    { t: 76.5, p: [22, 5, -27], l: [2, -0.5, 0], fov: 40 },
+    { t: 77.5, p: [-6, 20, -60], l: [12, -10, 0], fov: 42 },
+    { t: 78.6, p: [-24, 9, -28], l: [3, -3, 1], fov: 42 },
+    { t: 80.0, p: [-20, 7, -27], l: [1, -2.5, 0], fov: 40 },
+    { t: 81.3, p: [-2, 8, -32], l: [-2, -2.5, 0], fov: 40 },
+    { t: 82.6, p: [-25, 13, -42], l: [-8, -5, 0], fov: 42 },
+    { t: 83.8, p: [-30, 20, -60], l: [5, -8, 0], fov: 44 },
+    { t: 84.6, p: [-25, 12, -50], l: [10, -5, 0], fov: 46 },
     { t: 85.3, p: [10, -6, -10], l: [60, -45, 0], fov: 50 }
   ], { smooth: 0, drift: 0.003, tension: 0.5 });
   // mar: coordenadas absolutas (barco na origem)
@@ -188,10 +188,6 @@ export function create(L, { PH, def }) {
       if (!inSea) {
         /* ================= ÓRBITA ================= */
         const pl = place(t), C = pl.C;
-        look = railO(t, camera);
-        const cp = camera.position; camera.position.copy(C).add(loc(cp.x, cp.y, cp.z));
-        look = C.clone().add(loc(look.x, look.y, look.z)); camera.lookAt(look);
-        camera.near = 0.2; camera.far = 2000; camera.updateProjectionMatrix();
         sp.setSunDir(SUNV); sp.sun.intensity = 4.2; sp.sun.color.set('#fff1e0');
         sp.fill.color.copy(hemiSky); sp.fill.groundColor.copy(hemiGnd); sp.fill.intensity = 0.3;
         sp.stars.material.uniforms.uHz.value.set(-3, -2);
@@ -206,16 +202,23 @@ export function create(L, { PH, def }) {
         const burn = pulse(t, 76.45, 77.75, 0.15, 0.3); c.burn(burn * (0.85 + 0.15 * Math.sin(t * 40)));
         const plasma = sstep(78.5, 80.3, t) * (1 - sstep(84.3, 85.1, t));
         c.heat(sstep(79.0, 81.2, t));
-        const kb = ease.in(prog(t, 81.3, 84.7));
+        const kb = prog(t, 81.3, 84.3);
         c.breakup(kb, t);
         // espalha os pedaços para trás ao longo da trajetória (o arrasto freia uns mais que outros)
         c.pieces.forEach((p, i) => {
           const a = Math.max(0, kb - PI[i].start) / (1 - PI[i].start), e = a * a;
           if (e <= 0) return;
-          const ex = new THREE.Matrix4().makeTranslation(PI[i].lat.x * 6 * e, PI[i].drag * 34 * e, PI[i].lat.z * 6 * e);
+          const ex = new THREE.Matrix4().makeTranslation(PI[i].lat.x * 14 * e, PI[i].drag * 60 * e, PI[i].lat.z * 14 * e);
           p.obj.matrix.premultiply(ex);
         });
         cg.updateMatrixWorld(true);
+        // câmera: segue a nave e, depois da quebra, o centro do enxame de pedaços
+        const swarm = V(); c.pieces.forEach((p) => swarm.add(p.obj.localToWorld(_v.copy(p.center)))); swarm.multiplyScalar(1 / c.pieces.length);
+        const RF = C.clone().lerp(swarm, sstep(82.4, 83.6, t));
+        look = railO(t, camera);
+        const cp = camera.position.clone(); camera.position.copy(RF).add(loc(cp.x, cp.y, cp.z));
+        look = RF.clone().add(loc(look.x, look.y, look.z)); camera.lookAt(look);
+        camera.near = 0.2; camera.far = 2000; camera.updateProjectionMatrix();
 
         // plasma na frente da nave e cauda de fogo
         const fwd = pl.fwd, front = C.clone().addScaledVector(fwd, 4.2);
@@ -224,11 +227,11 @@ export function create(L, { PH, def }) {
         shock.visible = plasma * whole > 0.01;
         if (shock.visible) { shock.position.copy(front); shock.quaternion.setFromUnitVectors(V(0, 1, 0), fwd); shock.scale.set(3, 2 + 0.8 * plasma, 3); }
         bloom.visible = plasma > 0.01; bloom.position.copy(front); bloom.scale.setScalar((9 + 5 * plasma) * (0.8 + 0.2 * whole)); bloom.material.opacity = plasma * (0.75 + 0.1 * Math.sin(t * 31));
-        mainTrail.set(front, fwd, (12 + 55 * plasma) * plasma, 4.2 * plasma, camera, plasma * whole * (0.9 + 0.1 * Math.sin(t * 23)), 3);
+        mainTrail.set(_w.copy(C).addScaledVector(fwd, -3.5), fwd, (12 + 55 * plasma) * plasma, 3.2 * plasma, camera, 0.8 * plasma * whole * (0.9 + 0.1 * Math.sin(t * 23)), 0);
         c.pieces.forEach((p, i) => {
           const a = Math.max(0, kb - PI[i].start) / (1 - PI[i].start), on = plasma * sstep(0, 0.12, a);
           p.obj.localToWorld(_v.copy(p.center)); // centro do pedaço (mundo)
-          pieceTrails[i].set(_v, fwd, (10 + 45 * a) * PI[i].size, 2.4 * PI[i].size, camera, on * (0.85 + 0.15 * Math.sin(t * 19 + i)), 4.5 * PI[i].size);
+          pieceTrails[i].set(_v, fwd, (14 + 75 * a) * PI[i].size, 3.4 * PI[i].size, camera, on * (0.85 + 0.15 * Math.sin(t * 19 + i)), 4.5 * PI[i].size);
         });
         fireLight.position.copy(front).addScaledVector(fwd, 6); fireLight.intensity = 1.6 * plasma;
         // linhas de ar passando (sensação de velocidade)
@@ -257,7 +260,7 @@ export function create(L, { PH, def }) {
         const limb = C.clone().addScaledVector(HD, 60); limb.sub(ECN).normalize().multiplyScalar(EARTH.R * 1.05).add(ECN);
         ui.label('atm', 'Atmosfera', limb, pulse(t, 77.75, 79.5, 0.25, 0.25), { cls: 'good', stem: 70 });
         ui.label('aq', 'Aquecimento', front, pulse(t, 80.05, 81.95, 0.25, 0.25), { cls: 'warn', stem: 80, dx: -30 });
-        const below = C.clone().addScaledVector(HD, 45).sub(ECN).normalize().multiplyScalar(EARTH.R).add(ECN);
+        const below = RF.clone().addScaledVector(HD, 25).addScaledVector(SD, 10).sub(ECN).normalize().multiplyScalar(EARTH.R).add(ECN);
         ui.label('oc', 'Oceano', below, pulse(t, 83.7, 84.8, 0.2, 0.25), { cls: 'plain', stem: 70 });
         ui.seal('Distâncias fora de escala', pulse(t, 74.6, 84.9, 0.3, 0.3));
       } else {
@@ -311,8 +314,8 @@ export function create(L, { PH, def }) {
       const va = sstep(84.75, TS, t) * (1 - sstep(TS, 85.75, t));
       veil.visible = va > 0.003;
       if (veil.visible) {
-        const d = 0.5; const h = 2 * d * Math.tan(camera.fov * Math.PI / 360) * 1.3;
-        veil.position.copy(camera.position).addScaledVector(_v.set(0, 0, -1).applyQuaternion(camera.quaternion), Math.max(d, camera.near * 4));
+        const d = Math.max(0.5, camera.near * 4); const h = 2 * d * Math.tan(camera.fov * Math.PI / 360) * 1.3;
+        veil.position.copy(camera.position).addScaledVector(_v.set(0, 0, -1).applyQuaternion(camera.quaternion), d);
         veil.quaternion.copy(camera.quaternion); veil.scale.set(h * camera.aspect, h, 1);
         veilU.uA.value = va; veilU.uT.value = t; veilU.uC.value.set(inSea ? '#8a8aa8' : '#e0c6b6');
       }

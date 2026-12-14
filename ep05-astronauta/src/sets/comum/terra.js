@@ -13,7 +13,7 @@ const GLSL_NOISE = `
 uniform sampler2D uNoise;
 // Custo por pixel (render por software): gradientes analíticos (sem dFdx por amostra), projeção triplanar só onde o
 // peso passa de ~5%, oitavas que ficam menores que o pixel viram a média (0,5) e não são amostradas.
-vec3 gX, gY; float gFw;            // derivadas de P na tela (esfera unitária) e tamanho do pixel; definidas no main
+vec3 gX, gY; float gFw; float gLod = 1.0; float gDet = 0.0; // gLod: canais com células largas (>= 8 texels) podem descer mais            // derivadas de P na tela (esfera unitária) e tamanho do pixel; definidas no main
 vec4 tS(vec2 uv, vec2 dx, vec2 dy) { // filtragem quíntica (sem degraus da bilinear)
   uv = uv * 256.0 + 0.5; vec2 i = floor(uv), f = uv - i; f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   return textureGrad(uNoise, (i + f - 0.5) / 256.0, dx, dy);
@@ -21,7 +21,7 @@ vec4 tS(vec2 uv, vec2 dx, vec2 dy) { // filtragem quíntica (sem degraus da bili
 vec3 triW(vec3 n) { vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z + 1e-4); w = max(w - 0.02, 0.0); return w / (w.x + w.y + w.z + 1e-4); }
 // amostra triplanar de p = P*k + off (k = frequência, para as derivadas)
 vec4 triK(vec3 P, float k, float off, vec3 w) {
-  float lod = 1.0 - smoothstep(1.0, 2.6, 256.0 * k * gFw);
+  float lod = 1.0 - smoothstep(1.0, 2.6, 256.0 * k * gFw * gLod);
   if (lod <= 0.0) return vec4(0.5);
   vec3 p = P * k + off, dx = gX * k, dy = gY * k; vec4 r = vec4(0.0);
   if (w.x > 0.0) r += tS(p.zy, dx.zy, dy.zy) * w.x;
@@ -31,7 +31,7 @@ vec4 triK(vec3 P, float k, float off, vec3 w) {
 }
 // só a projeção dominante (detalhes finos: costura invisível)
 vec4 tri1(vec3 P, float k, float off, vec3 n) {
-  float lod = 1.0 - smoothstep(1.0, 2.6, 256.0 * k * gFw);
+  float lod = 1.0 - smoothstep(1.0, 2.6, 256.0 * k * gFw * gLod);
   if (lod <= 0.0) return vec4(0.5);
   vec3 p = P * k + off, dx = gX * k, dy = gY * k, a = abs(n); vec4 r;
   if (a.x > a.y && a.x > a.z) r = tS(p.zy, dx.zy, dy.zy); else if (a.y > a.z) r = tS(p.xz, dx.xz, dy.xz); else r = tS(p.xy, dx.xy, dy.xy);
@@ -46,16 +46,21 @@ float landField(vec3 P0) {
   return c;
 }
 float cloudField(vec3 P, float t) {
-  // aglomerados e redemoinhos irregulares: distorção larga (gira as massas) + 4 oitavas, sem faixas por latitude
-  vec3 w = triW(P);
-  vec3 q = P + 0.1 * vec3(triK(P, 1.3, 4.0, w).r - 0.5, triK(P, 1.3, 9.0, w).g - 0.5, triK(P, 1.3, 2.0, w).r - 0.5);
+  // massas largas e redemoinhos (distorção larga) + fiapos só na borda: a cobertura vem da base (3 oitavas, ~55%),
+  // o detalhe fino (2 oitavas altas) só desfia o contorno — sem limiar estreito sobre ruído (que dava blocos)
+  vec3 w = triW(P); gLod = 0.2;
+  vec3 q = P + 0.06 * vec3(triK(P, 3.4, 4.0, w).r - 0.5, triK(P, 3.4, 9.0, w).g - 0.5, triK(P, 3.4, 2.0, w).r - 0.5);
   q.x += t * 0.0004;
-  return triK(q, 0.9, 7.3, w).r * 0.2 + triK(q, 2.4, 1.0, w).g * 0.42 + triK(q, 6.5, 0.0, w).g * 0.26 + triK(q, 17.0, 0.0, w).b * 0.12;
+  float base = triK(q, 2.4, 7.3, w).r * 0.12 + triK(q, 6.5, 1.0, w).g * 0.4 + triK(q, 17.0, 0.0, w).g * 0.3 + triK(q, 38.0, 0.0, w).r * 0.18;
+  float e = smoothstep(0.43, 0.47, base) * (1.0 - smoothstep(0.52, 0.56, base));            // faixa da borda
+  float det = triK(q, 95.0, 0.5, w).g - 0.5;
+  gDet = det; gLod = 1.0;
+  return base + det * (0.02 + 0.07 * e);
 }
 // versão barata só para a sombra das nuvens no chão (sem a distorção e sem as oitavas finas)
 float cloudShadow(vec3 P, float t) {
   vec3 w = triW(P);
-  return triK(P, 0.9, 7.3, w).r * 0.2 + triK(P, 2.4, 1.0, w).g * 0.42 + 0.19;
+  return triK(P, 2.4, 7.3, w).r * 0.12 + triK(P, 6.5, 1.0, w).g * 0.4 + 0.24;
 }
 `;
 
@@ -79,18 +84,19 @@ export function makeEarth(L, o = {}) {
         gInit(P);
         float c = landField(P);
         float land = smoothstep(uLand - 0.003, uLand + 0.003, c);
-        float shelf = smoothstep(uLand - 0.022, uLand - 0.001, c) * (1.0 - land);
+        float shelf = smoothstep(uLand - 0.009, uLand - 0.0005, c) * (1.0 - land);
         vec4 nz = tri1(P, 21.0, 0.0, P), nf = tri1(P, 67.0, 3.0, P);
         // terra: floresta, savana, deserto, montanhas; gelo nos polos
         float dry = smoothstep(0.42, 0.68, tri1(P, 2.6, 5.0, P).g + (0.25 - abs(P.y - 0.25)) * 0.35);
-        vec3 forest = mix(vec3(0.07, 0.17, 0.06), vec3(0.16, 0.25, 0.09), nz.g);
-        vec3 desert = mix(vec3(0.50, 0.40, 0.25), vec3(0.62, 0.50, 0.33), nf.r);
+        vec4 nm = tri1(P, 7.0, 2.0, P);
+        vec3 forest = mix(mix(vec3(0.06, 0.15, 0.05), vec3(0.20, 0.24, 0.08), nz.g), vec3(0.30, 0.22, 0.12), smoothstep(0.45, 0.7, nm.r) * 0.7);
+        vec3 desert = mix(mix(vec3(0.46, 0.33, 0.18), vec3(0.66, 0.52, 0.30), nf.r), vec3(0.42, 0.26, 0.15), smoothstep(0.5, 0.75, nm.g) * 0.6);
         vec3 lc = mix(forest, desert, dry);
         float hi = smoothstep(uLand + 0.05, uLand + 0.14, c + (nz.r - 0.5) * 0.05);
         lc = mix(lc, vec3(0.34, 0.30, 0.26) * (0.8 + nf.g * 0.4), hi * 0.7);
-        lc *= 0.85 + 0.3 * nf.b;
+        lc *= 0.72 + 0.45 * nf.b + 0.25 * (nz.r - 0.5);
         vec3 oc = mix(vec3(0.010, 0.045, 0.12), vec3(0.03, 0.13, 0.22), shelf);
-        oc = mix(oc, vec3(0.06, 0.32, 0.38), shelf * shelf * 0.6);
+        oc = mix(oc, vec3(0.05, 0.24, 0.40), shelf * shelf * 0.35);
         float ice = smoothstep(0.92, 0.95, abs(P.y) + (nz.r - 0.5) * 0.08);
         vec3 alb = mix(oc, lc, land);
         alb = mix(alb, vec3(0.85, 0.88, 0.92), ice);
@@ -99,7 +105,7 @@ export function makeEarth(L, o = {}) {
         float day = smoothstep(-0.08, 0.22, nl);
         float dif = max(nl, 0.0);
         // sombra das nuvens (amostra a nuvem um pouco na direção do sol)
-        float cs = smoothstep(0.49, 0.535, cloudShadow(normalize(P + Ls * 0.004), uT)) * uCloudAmt;
+        float cs = smoothstep(0.47, 0.52, cloudShadow(normalize(P + Ls * 0.004), uT)) * uCloudAmt;
         dif *= 1.0 - cs * 0.55;
         vec3 sunC = mix(vec3(1.0, 0.55, 0.30), vec3(1.0, 0.97, 0.92), smoothstep(0.0, 0.35, nl));
         vec3 col = alb * sunC * dif * 1.5;
@@ -134,11 +140,19 @@ export function makeEarth(L, o = {}) {
           vec3 P = normalize(vObj), N = normalize(vWN), V = normalize(cameraPosition - vWP), Ls = normalize(uSun);
           gInit(P);
           float d = cloudField(P, uT);
-          float a = smoothstep(0.49, 0.535, d) * uCloudAmt;
-          float thick = smoothstep(0.52, 0.57, d);
+          // borda curta (1–3 px) com antisserrilhado pela derivada; volume: topos claros, vales cinza-azulados e
+          // relevo iluminado pelo sol a partir do gradiente do campo na tela
+          const float TH = 0.512;
+          float fw = max(fwidth(d) * 2.2, 0.003);
+          float a = smoothstep(TH - fw, TH + fw, d) * uCloudAmt;
+          float thick = smoothstep(0.52, 0.6, d);
+          float bright = smoothstep(TH, TH + 0.07, d);
+          vec3 Lv = normalize((viewMatrix * vec4(Ls, 0.0)).xyz);
+          vec3 Nb = normalize(vec3(-dFdx(d) * 30.0 / max(fw, 0.006) * 0.003, -dFdy(d) * 30.0 / max(fw, 0.006) * 0.003, 1.0));
+          float shade = clamp(0.8 + 0.45 * dot(Nb.xy, Lv.xy), 0.55, 1.15);
           float nl = dot(N, Ls), lit = smoothstep(-0.10, 0.25, nl);
           vec3 sunC = mix(vec3(1.0, 0.5, 0.28), vec3(1.0, 0.98, 0.95), smoothstep(0.0, 0.3, nl));
-          vec3 col = sunC * (0.45 + 0.5 * max(nl, 0.0)) * (1.0 - thick * 0.3) * 0.95 * lit + vec3(0.01, 0.015, 0.03);
+          vec3 col = sunC * (0.45 + 0.5 * max(nl, 0.0)) * 0.98 * lit * shade * mix(vec3(0.62, 0.68, 0.8), vec3(1.0), bright) * (0.92 + 0.5 * gDet) + vec3(0.01, 0.015, 0.03);
           float edge = pow(1.0 - max(dot(N, V), 0.0), 3.0);
           a *= 1.0 - edge * 0.5;
           gl_FragColor = vec4(col * uExposure, a * 0.92);
