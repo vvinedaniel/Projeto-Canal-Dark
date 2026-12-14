@@ -117,7 +117,7 @@ export function create(L, { PH, def }) {
   /* ---------- palco do mar ---------- */
   const sea = makeSea(L, {}); scene.add(sea.group);
   // trem de pedaços queimando no céu (coordenadas do mar, metros)
-  const TA = 85.0, H0a = V(-112, 200, -390), HV = V(20.5, -18.0, -0.6);
+  const TA = 85.0, H0a = V(-112, 100, -390), HV = V(20.5, -8.0, -0.6);
   const lead = new Streak(L, sea.group, { color: '#ff7020', hot: '#fff4d0', gain: 1.6 });
   const FR = [];
   const rdF = L.rng(44);
@@ -150,6 +150,7 @@ export function create(L, { PH, def }) {
   const W0 = V(5.5, 10.6, 23.5);
   const railO = L.camRail([
     { t: 74.3, p: [W0.dot(HD), W0.y, W0.dot(SD)], l: [0, -3.6, 0], fov: 36 },
+    { t: 74.75, p: [W0.dot(HD) * 0.97, W0.y * 0.97, W0.dot(SD) * 0.97], l: [0, -3.7, 0], fov: 36 },
     { t: 75.4, p: [12, 2, -27], l: [-1, 0, 2], fov: 38 },
     { t: 76.5, p: [22, 5, -27], l: [2, -0.5, 0], fov: 40 },
     { t: 77.5, p: [-6, 20, -60], l: [12, -10, 0], fov: 42 },
@@ -164,11 +165,13 @@ export function create(L, { PH, def }) {
   // mar: coordenadas absolutas (barco na origem)
   const railS = L.camRail([
     { t: 85.0, p: [-8, 46, 40], l: [-6, 40, -300], fov: 42 },
-    { t: 86.7, p: [5.5, 3.6, 12.5], l: [-3, 12, -60], fov: 40 },
-    { t: 88.4, p: [6.0, 2.8, 9.4], l: [-2, 10, -60], fov: 40 },
-    { t: 89.9, p: [4.4, 2.55, 5.6], l: [0.5, 6.5, -30], fov: 40 },
-    { t: 91.0, p: [3.8, 2.45, 4.6], l: [1, 8, -30], fov: 40 },
-    { t: 94.0, p: [3.6, 2.4, 4.3], l: [1, 8, -30], fov: 40 }
+    { t: 85.9, p: [6, 13, 30], l: [-3, 3, -40], fov: 46 },
+    // barco inteiro de lado (y ≈ 55–61% da tela), horizonte no meio, riscos atravessando o céu acima
+    { t: 86.7, p: [3.2, 2.6, 15.5], l: [-3.3, -1.1, -25.8], fov: 46 },
+    { t: 88.4, p: [2.6, 2.35, 13.0], l: [-3.0, -1.0, -27], fov: 46 },
+    { t: 89.9, p: [2.2, 2.15, 11.0], l: [-2.8, -0.8, -28], fov: 46 },
+    { t: 91.0, p: [2.0, 2.05, 10.2], l: [-2.7, -0.6, -28], fov: 46 },
+    { t: 94.0, p: [1.9, 2.0, 9.8], l: [-2.7, -0.6, -28], fov: 46 }
   ], { smooth: 0, drift: 0.002, tension: 0.5 });
 
   const _v = V(), _w = V(), _u = V();
@@ -176,6 +179,20 @@ export function create(L, { PH, def }) {
   const SUNV = V(...SUN_R).normalize();
   const hemiSky = new THREE.Color('#05070c'), hemiGnd = new THREE.Color('#4d7fb5');
   const seaSky = new THREE.Color('#3a4a80'), seaGnd = new THREE.Color('#0a1018');
+
+  // Brilhos aditivos e transparências sem profundidade ficam fora do passe de normais do GTAO (lá eles escreviam
+  // profundidade e o AO desenhava um quadrado escuro em volta do cocô brilhante e das cabeças dos riscos).
+  const noAO = [];
+  scene.traverse((o) => {
+    const m = o.material; if (!m || Array.isArray(m)) return;
+    if (m.blending === THREE.AdditiveBlending || (m.transparent && m.depthWrite === false)) noAO.push(o);
+  });
+  const hidAO = [];
+  scene.onBeforeRender = () => {
+    if (!scene.overrideMaterial) return;
+    for (const o of noAO) if (o.visible) { o.visible = false; hidAO.push(o); }
+  };
+  scene.onAfterRender = () => { while (hidAO.length) hidAO.pop().visible = true; };
 
   return {
     scene, ao: { radius: 0.2, intensity: 0.7 }, envIntensity: 0.3,
@@ -271,7 +288,7 @@ export function create(L, { PH, def }) {
         const z = ease.io(prog(t, 90.55, 91.45));
         if (z > 0) {
           _u.copy(look).lerp(H, z); camera.lookAt(_u);
-          camera.fov = lerp(40, 8.5, z) + 0.5 * sstep(92.8, 94, t); look = _u;
+          camera.fov = lerp(46, 8.5, z) + 0.5 * sstep(92.8, 94, t); look = _u;
         }
         camera.near = 0.05; camera.far = 700; camera.updateProjectionMatrix();
         sp.setSunDir(SUN_SEA); sp.sun.intensity = 0.45; sp.sun.color.set('#ff9e6e');
@@ -306,7 +323,7 @@ export function create(L, { PH, def }) {
           shoulderL: [0.05, 0, 0.12], elbowL: 0.25, face: { brow: 1, open: 0.55, smile: 0.25, lookY: 0.8 } };
         sea.sailor.pose(mixPose(lookUp, point, pt));
         sea.update(t, camera, fires);
-        ui.label('risco', 'Lixo e cocô queimando', H.clone().addScaledVector(HVn, -14), pulse(t, 86.9, 89.75, 0.3, 0.3), { cls: 'warn', stem: 60 });
+        ui.label('risco', 'Lixo e cocô queimando', H.clone().addScaledVector(HVn, -14), pulse(t, 87.1, 89.75, 0.3, 0.3), { cls: 'warn', stem: 0, dy: 70, dx: 40 });
         ui.seal('Representação ilustrativa', pulse(t, 90.8, 94.5, 0.3, 0.3));
       }
 

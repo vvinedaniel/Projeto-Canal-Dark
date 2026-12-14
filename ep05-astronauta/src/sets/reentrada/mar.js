@@ -69,7 +69,7 @@ export function makeSea(L, o = {}) {
     for (let j = 0; j < NA; j++) { const a = j / NA * Math.PI * 2; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); }
   }
   for (let i = 0; i < NR - 1; i++) for (let j = 0; j < NA; j++) {
-    const a = i * NA + j, b = i * NA + (j + 1) % NA, c = a + NA, d = b + NA; idx.push(a, c, b, b, c, d);
+    const a = i * NA + j, b = i * NA + (j + 1) % NA, c = a + NA, d = b + NA; idx.push(a, b, c, b, d, c);   // anti-horário visto de cima (normal para +y)
   }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sg.setIndex(idx);
   const W4 = WV.map((W) => new THREE.Vector4(W.dx, W.dz, W.k, W.A)), Wk = WV.map((W) => new THREE.Vector2(W.w, W.ph));
@@ -95,21 +95,21 @@ export function makeSea(L, o = {}) {
         // marolas finas (ruído rolando), mais fracas longe para não serrilhar
         float fa = 1.0 - smoothstep(8.0, 120.0, dist);
         vec2 q = vW.xz * 0.11; vec4 n1 = texture2D(uNoise, q + vec2(uT * 0.013, uT * 0.008)), n2 = texture2D(uNoise, q * 2.3 - vec2(uT * 0.017, -uT * 0.011));
-        g += ((n1.rg - 0.5) * 0.18 + (n2.gb - 0.5) * 0.12) * fa;
+        g += ((n1.rg - 0.5) * 0.16 + (n2.gb - 0.5) * 0.10) * fa;
         vec3 N = normalize(vec3(-g.x, 1.0, -g.y));
         vec3 V = normalize(cameraPosition - vW);
         float F = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
         vec3 R = reflect(-V, N); R.y = abs(R.y);
-        vec3 col = uDeep * uAmb * (0.4 + 0.6 * N.y) + skyCol(R) * F;
+        vec3 col = uDeep * uAmb * (0.4 + 0.6 * N.y) + skyCol(R) * F * vec3(0.5, 0.52, 0.62);  // água mais escura que o céu (lia como céu)
         // caminho de brilho do poente
         vec3 sd = normalize(vec3(uSunD.x, 0.035, uSunD.z));
-        col += uGlow2 * pow(max(dot(R, sd), 0.0), 90.0) * 1.6 + uGlow * pow(max(dot(R, sd), 0.0), 12.0) * 0.12;
+        col += uGlow2 * pow(max(dot(R, sd), 0.0), 500.0) * 1.3 + uGlow * pow(max(dot(R, sd), 0.0), 30.0) * 0.06;
         // reflexo dos riscos de fogo
         for (int i = 0; i < 4; i++) { vec4 f = uFire[i]; if (f.w <= 0.0) continue; vec3 Ld = normalize(f.xyz - vW);
-          float c = max(dot(R, Ld), 0.0); col += uFireCol * f.w * (pow(c, 220.0) * 5.0 + pow(c, 18.0) * 0.12); }
+          float c = max(dot(R, Ld), 0.0); col += uFireCol * f.w * (pow(c, 400.0) * 0.6); }
         // lampião do barco
         vec3 Lp = uLamp - vW; float dl = length(Lp); float cl = max(dot(R, Lp / dl), 0.0);
-        col += uLampCol * (pow(cl, 50.0) * 3.0 + pow(cl, 6.0) * 0.15) * 6.0 / (1.0 + dl * dl * 0.08);
+        col += uLampCol * (pow(cl, 80.0) * 1.5) * 3.0 / (1.0 + dl * dl * 0.12);
         // longe: funde com o horizonte do céu
         vec3 hd = normalize(vec3(-V.x, 0.0, -V.z));
         col = mix(col, skyCol(hd), smoothstep(220.0, 620.0, dist));
