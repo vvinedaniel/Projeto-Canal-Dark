@@ -276,11 +276,11 @@ export function makeModule(L, { length = 4, cut = true, window = false, seed = 1
       handrail(f, face, x, v, 0.42 + rd() * 0.2, rd() < 0.3 ? Math.PI / 2 : 0, rd() < 0.7);
     }
     // velcro: quadradinhos escuros espalhados (bem característico da estação)
-    const nv = Math.round(length * 6 * clutter);
+    const nv = Math.round(length * 2 * clutter); // poucos: muitos viravam "confete" preto na tela
     for (let i = 0; i < nv; i++) {
-      const u = L.lerp(x0 + 0.1, x1 - 0.1, rd()), v = L.lerp(f.v0 + 0.1, f.v1 - 0.1, rd());
+      const mg = face === 'back' ? 0.1 : 0.3, u = L.lerp(x0 + 0.1, x1 - 0.1, rd()), v = L.lerp(f.v0 + mg, f.v1 - mg, rd()); // longe da borda do corte e dos chanfros (senão flutua)
       if (kept(face, u - 0.05, u + 0.05)) continue;
-      K(face, u, u).add(M.strap, box(0.03 + rd() * 0.05, 0.03 + rd() * 0.03, 0.004), onFace(f, u, v, 0.055, rd() * 0.4), '#8f8a7c');
+      K(face, u, u).add(M.rack, box(0.04 + rd() * 0.05, 0.03 + rd() * 0.03, 0.004), onFace(f, u, v, 0.055, rd() * 0.4), '#a7a294');
     }
   }
   // notebook preso num braço articulado (fundo), se houver espaço livre

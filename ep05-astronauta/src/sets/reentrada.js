@@ -2,7 +2,8 @@
 // vira plasma e se desfaz sobre o oceano; depois, do nível do mar ao crepúsculo, os pedaços cruzam o céu como riscos
 // de fogo e o maior mostra, por um instante, a silhueta brilhante de um cocô (piada, com selo).
 // Dois palcos no mesmo cenário (trocados no meio de uma "nuvem" clara, sem escurecer):
-//   órbita (t < TS): unidades de 10 m, estação × 0,1 na origem, Terra de raio 400 (fora de escala, com selo)
+//   órbita (t < TS): METROS, estação em escala 1 na origem, Terra de raio 400 em (0, −470, 0) (fora de escala, com selo) —
+//                    o 1º quadro casa com o último do cenário lixo (mesma estação, Terra, sol e câmera)
 //   mar    (t ≥ TS): unidades de 1 m, barco na origem
 import { makeStation } from './comum/iss.js';
 import { makeEarth } from './comum/terra.js';
@@ -15,53 +16,55 @@ import { Streak } from './reentrada/streak.js';
 import { makeSea } from './reentrada/mar.js';
 import { POSES, mixPose } from './comum/astronauta.js';
 
-const SUN_R = [-0.78, 0.26, 0.32];          // sol baixo, atrás: a reentrada acontece perto do terminador (anoitecer)
-const EARTH = { R: 400, cy: -430, lat: -20, lon: 85 }; // ponto de oceano aberto do mapa procedural embaixo da estação
+const SUN_R = [0.6, 0.55, 0.45];             // mesmo sol do orbita e do lixo
+const EARTH = { R: 400, cy: -470, lat: 10.5, lon: -81 }; // mesmo trecho de Terra do orbita (oceano + costa)
+const PHI = 120 * Math.PI / 180;              // direção da trajetória: oceano aberto por ~25° (varredura do mapa procedural)
 const TS = 85.15;                            // troca órbita → mar (no pico da nuvem)
 
 export function create(L, { PH, def }) {
   const { THREE, V, sstep, pulse, ease, prog, lerp, clamp01 } = L;
   const scene = new THREE.Scene();
-  const S = 0.1;
-  const sp = makeSpace(L, scene, { sunDir: SUN_R, earthshine: 0.22 });
+  const sp = makeSpace(L, scene, { sunDir: SUN_R, earthshine: 0.3, radius: 1300 });
   const orbit = new THREE.Group(); scene.add(orbit);
-  const st = makeStation(L, {}); st.root.scale.setScalar(S); orbit.add(st.root);
-  const E = makeEarth(L, { radius: EARTH.R, sunDir: SUN_R, atmoScale: 1.05 }); E.root.position.set(0, EARTH.cy, 0); orbit.add(E.root);
+  const st = makeStation(L, {}); orbit.add(st.root);
+  const E = makeEarth(L, { radius: EARTH.R, sunDir: SUN_R, atmoScale: 1.07 }); E.root.position.set(0, EARTH.cy, 0); orbit.add(E.root);
   faceEarth(THREE, E, EARTH.lat, EARTH.lon);
   const ECN = V(0, EARTH.cy, 0);
 
   /* ---------- nave de carga ---------- */
   const c = makeCargo(L, { seed: 31 });
-  const cg = new THREE.Group(); cg.scale.setScalar(S); cg.add(c.root); orbit.add(cg);
-  scene.updateMatrixWorld(true);
+  const cg = new THREE.Group(); cg.add(c.root); orbit.add(cg);
+  st.ports.cargo.updateWorldMatrix(true, false);
   const P0 = st.ports.cargo.getWorldPosition(V());           // escotilha atracada (mundo)
-  const CEN = 0.35;                                           // centro da nave: 3,5 m abaixo da escotilha
+  const CEN = 3.5;                                            // centro da nave: 3,5 m abaixo da escotilha (porão em −2,9)
   const C0 = P0.clone().add(V(0, -CEN, 0));
-  // trajetória do CENTRO da nave (função pura de t)
+  // base local da trajetória: HD = para onde a nave vai (horizontal), UP, SD = lado
+  const UP = V(0, 1, 0), HD = V(Math.cos(PHI), 0, Math.sin(PHI)), SD = V().crossVectors(HD, UP);
+  const loc = (x, y, z) => V().addScaledVector(HD, x).addScaledVector(UP, y).addScaledVector(SD, z);
+  // trajetória do CENTRO da nave (função pura de t): solta e se afasta para baixo, depois arco em volta da Terra
   const TR = 75.0, TD = 76.8;
-  const Cr = (tau) => V(C0.x + 0.05 * tau * tau, C0.y - (0.12 * tau + 0.25 * tau * tau), C0.z);
-  const C1 = Cr(TD - TR), v1 = V(0.1 * (TD - TR), -(0.12 + 0.5 * (TD - TR)), 0);
+  const Cr = (tau) => C0.clone().add(loc(0.5 * tau * tau, -(1.2 * tau + 2.5 * tau * tau), 0));
+  const C1 = Cr(TD - TR), d1 = C1.clone().sub(ECN);
+  const a1 = d1.dot(HD), b1 = d1.dot(UP), c1 = d1.dot(SD), r1 = Math.hypot(a1, b1), th1 = Math.atan2(a1, b1);
   const path = (t) => {
     if (t <= TR) return C0.clone();
     if (t <= TD) return Cr(t - TR);
-    const u = t - TD;
-    return V(C1.x + v1.x * u + 1.05 * u * u, C1.y + v1.y * u * 0.4 - 7.5 * (1 - Math.exp(-u / 1.5)) - 1.05 * u, C1.z - 0.02 * u * u);
+    const u = t - TD, th = th1 + 0.004 * u + 0.0056 * u * u, r = r1 - 26 * (1 - Math.exp(-u / 1.2)) - 1.2 * u;
+    return ECN.clone().add(loc(r * Math.sin(th), r * Math.cos(th), c1));
   };
   const vel = (t) => path(t + 0.02).sub(path(t - 0.02)).multiplyScalar(25);
-  // atitude: a nave pendurada (motor para −Y) gira até o motor apontar para a frente (+X: queima retrógrada) e depois
-  // acompanha a direção do movimento
-  const att = (t) => {
-    const a0 = sstep(75.6, 76.6, t) * Math.PI / 2;
-    const v = vel(Math.max(t, TD + 0.3)); const av = Math.atan2(v.x, -v.y);
-    return lerp(a0, av, sstep(77.4, 78.6, t));
-  };
-  const _q = new THREE.Quaternion(), _e = new THREE.Euler();
+  // atitude: pendurada (motor para −Y) → motor para a frente (queima retrógrada) → segue a direção do movimento
+  const DOWN = V(0, -1, 0);
+  const _q = new THREE.Quaternion();
   const place = (t) => {
-    const C = path(t), a = att(t) + Math.sin(t * 0.7) * 0.02 * sstep(75, 76, t);
-    _q.setFromEuler(_e.set(0, 0, a));
+    const C = path(t);
+    const f = DOWN.clone().lerp(HD, sstep(75.6, 76.6, t)).normalize();
+    f.lerp(vel(Math.max(t, TD + 0.3)).normalize(), sstep(77.4, 78.6, t)).normalize();
+    f.addScaledVector(SD, Math.sin(t * 0.7) * 0.02 * sstep(75, 76, t)).normalize();
+    _q.setFromUnitVectors(DOWN, f);
     const off = V(0, -CEN, 0).applyQuaternion(_q);
     cg.position.copy(C).sub(off); cg.quaternion.copy(_q);
-    return { C, a, fwd: V(Math.sin(a), -Math.cos(a), 0) };
+    return { C, fwd: f };
   };
 
   /* ---------- trajetória tracejada ---------- */
@@ -142,19 +145,21 @@ export function create(L, { PH, def }) {
   poopHalo.renderOrder = 29; sea.group.add(poopHalo);
 
   /* ---------- câmeras ---------- */
-  // órbita: deslocamentos relativos ao centro da nave
+  // órbita: deslocamentos relativos ao centro da nave, na base local (x = HD, y = cima, z = SD; o sol fica do lado −z).
+  // A 1ª chave é a última câmera do lixo: O + (5,5, 10, 23,5) olhando O + (0, −4,2, 0), O = porão (0,6 m acima do centro)
+  const W0 = V(5.5, 10.6, 23.5);
   const railO = L.camRail([
-    { t: 74.3, p: [2.9, 0.05, 3.2], l: [-0.35, 0.42, -0.45], fov: 40 },
-    { t: 75.4, p: [2.6, -0.15, 2.9], l: [-0.25, 0.25, -0.35], fov: 40 },
-    { t: 76.5, p: [3.1, 0.25, 3.3], l: [0.55, -0.15, -0.2], fov: 40 },
-    { t: 77.5, p: [1.2, 2.6, 7.2], l: [3.2, -2.6, 0.0], fov: 42 },
-    { t: 78.6, p: [-1.9, 0.75, 2.1], l: [1.6, -0.7, -0.2], fov: 42 },
-    { t: 80.0, p: [-1.3, 0.45, 1.5], l: [1.0, -0.35, -0.1], fov: 40 },
-    { t: 81.3, p: [0.4, 0.55, 1.85], l: [0.2, -0.15, 0.0], fov: 40 },
-    { t: 82.6, p: [-1.2, 1.4, 3.6], l: [0.8, -0.6, 0.0], fov: 42 },
-    { t: 83.8, p: [-3.2, 4.8, 6.5], l: [1.6, -3.0, 0.0], fov: 44 },
-    { t: 84.6, p: [-1.0, 4.0, 3.2], l: [3.0, -9.0, 0.0], fov: 46 },
-    { t: 85.3, p: [3.0, -3.5, 1.0], l: [6.0, -20.0, 0.0], fov: 50 }
+    { t: 74.3, p: [W0.dot(HD), W0.y, W0.dot(SD)], l: [0, -3.6, 0], fov: 36 },
+    { t: 75.4, p: [12, 2, -27], l: [-1, 0, 2], fov: 38 },
+    { t: 76.5, p: [24, 4, -26], l: [5, -3, 1], fov: 40 },
+    { t: 77.5, p: [5, 24, -70], l: [30, -24, 0], fov: 42 },
+    { t: 78.6, p: [-19, 7.5, -21], l: [16, -7, 2], fov: 42 },
+    { t: 80.0, p: [-13, 4.5, -15], l: [10, -3.5, 1], fov: 40 },
+    { t: 81.3, p: [4, 5.5, -18.5], l: [2, -1.5, 0], fov: 40 },
+    { t: 82.6, p: [-14, 10, -32], l: [10, -6, 0], fov: 42 },
+    { t: 83.8, p: [-55, 22, -42], l: [30, -16, 0], fov: 44 },
+    { t: 84.6, p: [-48, 18, -30], l: [45, -26, 0], fov: 46 },
+    { t: 85.3, p: [10, -6, -10], l: [60, -45, 0], fov: 50 }
   ], { smooth: 0, drift: 0.003, tension: 0.5 });
   // mar: coordenadas absolutas (barco na origem)
   const railS = L.camRail([
@@ -184,12 +189,13 @@ export function create(L, { PH, def }) {
         /* ================= ÓRBITA ================= */
         const pl = place(t), C = pl.C;
         look = railO(t, camera);
-        camera.position.add(C); look.add(C); camera.lookAt(look);
-        camera.near = 0.02; camera.far = 700; camera.updateProjectionMatrix();
+        const cp = camera.position; camera.position.copy(C).add(loc(cp.x, cp.y, cp.z));
+        look = C.clone().add(loc(look.x, look.y, look.z)); camera.lookAt(look);
+        camera.near = 0.2; camera.far = 2000; camera.updateProjectionMatrix();
         sp.setSunDir(SUNV); sp.sun.intensity = 4.2; sp.sun.color.set('#fff1e0');
-        sp.fill.color.copy(hemiSky); sp.fill.groundColor.copy(hemiGnd); sp.fill.intensity = 0.22;
+        sp.fill.color.copy(hemiSky); sp.fill.groundColor.copy(hemiGnd); sp.fill.intensity = 0.3;
         sp.stars.material.uniforms.uHz.value.set(-3, -2);
-        sp.focus(C.x, C.y, C.z, t < 77.2 ? 3.2 : 1.6);
+        sp.focus(C.x, C.y, C.z, t < 77.2 ? 30 : 16);
         sp.update(t, camera); E.update(t);
         scene.environmentIntensity = 0.06;
         st.root.visible = t < 80.5;
@@ -212,25 +218,25 @@ export function create(L, { PH, def }) {
         cg.updateMatrixWorld(true);
 
         // plasma na frente da nave e cauda de fogo
-        const fwd = pl.fwd, front = C.clone().addScaledVector(fwd, 0.42);
+        const fwd = pl.fwd, front = C.clone().addScaledVector(fwd, 4.2);
         const whole = 1 - sstep(0.45, 0.62, kb);
         pU.uT.value = t; pU.uK.value = plasma * whole;
         shock.visible = plasma * whole > 0.01;
-        if (shock.visible) { shock.position.copy(front); shock.quaternion.setFromUnitVectors(V(0, 1, 0), fwd); shock.scale.set(0.3, 0.2 + 0.08 * plasma, 0.3); }
-        bloom.visible = plasma > 0.01; bloom.position.copy(front); bloom.scale.setScalar((0.9 + 0.5 * plasma) * (0.8 + 0.2 * whole)); bloom.material.opacity = plasma * (0.75 + 0.1 * Math.sin(t * 31));
-        mainTrail.set(front, fwd, (1.2 + 5.5 * plasma) * plasma, 0.42 * plasma, camera, plasma * whole * (0.9 + 0.1 * Math.sin(t * 23)), 0.3);
+        if (shock.visible) { shock.position.copy(front); shock.quaternion.setFromUnitVectors(V(0, 1, 0), fwd); shock.scale.set(3, 2 + 0.8 * plasma, 3); }
+        bloom.visible = plasma > 0.01; bloom.position.copy(front); bloom.scale.setScalar((9 + 5 * plasma) * (0.8 + 0.2 * whole)); bloom.material.opacity = plasma * (0.75 + 0.1 * Math.sin(t * 31));
+        mainTrail.set(front, fwd, (12 + 55 * plasma) * plasma, 4.2 * plasma, camera, plasma * whole * (0.9 + 0.1 * Math.sin(t * 23)), 3);
         c.pieces.forEach((p, i) => {
           const a = Math.max(0, kb - PI[i].start) / (1 - PI[i].start), on = plasma * sstep(0, 0.12, a);
           p.obj.localToWorld(_v.copy(p.center)); // centro do pedaço (mundo)
-          pieceTrails[i].set(_v, fwd, (1.0 + 3.5 * a) * PI[i].size, 0.22 * PI[i].size, camera, on * (0.85 + 0.15 * Math.sin(t * 19 + i)), 0.35 * PI[i].size);
+          pieceTrails[i].set(_v, fwd, (10 + 45 * a) * PI[i].size, 2.4 * PI[i].size, camera, on * (0.85 + 0.15 * Math.sin(t * 19 + i)), 4.5 * PI[i].size);
         });
-        fireLight.position.copy(front).addScaledVector(fwd, 0.6); fireLight.intensity = 1.6 * plasma;
+        fireLight.position.copy(front).addScaledVector(fwd, 6); fireLight.intensity = 1.6 * plasma;
         // linhas de ar passando (sensação de velocidade)
         const air = pulse(t, 78.6, 82.4, 0.5, 0.6);
         airTrails.forEach((s, i) => {
           const f = L.fract(t * 1.7 + i / 6), ang = i * 2.1 + 0.4;
-          const pos = C.clone().addScaledVector(fwd, 2.2 - f * 4.4); pos.y += Math.sin(ang) * 0.45; pos.z += Math.cos(ang) * 0.55;
-          s.set(pos, fwd, 1.4, 0.025, camera, air * Math.sin(f * Math.PI) * 0.6, 0.0);
+          const pos = C.clone().addScaledVector(fwd, 22 - f * 44).addScaledVector(UP, Math.sin(ang) * 4.5).addScaledVector(SD, Math.cos(ang) * 5.5);
+          s.set(pos, fwd, 14, 0.25, camera, air * Math.sin(f * Math.PI) * 0.6, 0.0);
         });
         // trajetória tracejada (onde a nave vai passar)
         const dA = pulse(t, 76.35, 78.4, 0.35, 0.35), grow = ease.out(prog(t, 76.35, 77.4));
@@ -239,19 +245,19 @@ export function create(L, { PH, def }) {
           const k = i / NDASH, ta = Math.max(t, TD) + 0.15 + k * 7.0 * grow, tb = ta + 0.08;
           const a = path(ta), b = path(tb), d = _w.subVectors(b, a), len = d.length();
           _m4.lookAt(a, b, V(0, 1, 0)); _m4.setPosition(_p.copy(a).addScaledVector(d, 0.5));
-          const sc = 0.03 + 0.04 * k; _m4.scale(_s.set(sc, sc, len * 0.6));
+          const sc = 0.3 + 0.4 * k; _m4.scale(_s.set(sc, sc, len * 0.6));
           dashes.setMatrixAt(i, _m4);
         }
         dashes.instanceMatrix.needsUpdate = true;
         for (let i = 0; i < 4; i++) fires.push(null);
 
         // rótulos (no máximo 2 por vez)
-        ui.label('nave', 'Nave de carga', C.clone().add(V(0, 0.12, 0)), pulse(t, 74.45, 75.85, 0.25, 0.25), { cls: 'plain', stem: 70, dx: 40 });
-        ui.label('freio', 'Motor freia a nave', C.clone().addScaledVector(fwd, 0.75), pulse(t, 76.6, 77.95, 0.25, 0.25), { cls: 'accent', stem: 70, dy: -10 });
-        const limb = C.clone().add(V(6, 0, 0)); limb.sub(ECN).normalize().multiplyScalar(EARTH.R * 1.035).add(ECN);
+        ui.label('nave', 'Nave de carga', C.clone().add(V(0, 1.2, 0)), pulse(t, 74.45, 75.85, 0.25, 0.25), { cls: 'plain', stem: 70, dx: 40 });
+        ui.label('freio', 'Motor freia a nave', C.clone().addScaledVector(fwd, 7.5), pulse(t, 76.6, 77.95, 0.25, 0.25), { cls: 'accent', stem: 70, dy: -10 });
+        const limb = C.clone().addScaledVector(HD, 60); limb.sub(ECN).normalize().multiplyScalar(EARTH.R * 1.05).add(ECN);
         ui.label('atm', 'Atmosfera', limb, pulse(t, 77.75, 79.5, 0.25, 0.25), { cls: 'good', stem: 70 });
         ui.label('aq', 'Aquecimento', front, pulse(t, 80.05, 81.95, 0.25, 0.25), { cls: 'warn', stem: 80, dx: -30 });
-        const below = C.clone().add(V(3, 0, 1)).sub(ECN).normalize().multiplyScalar(EARTH.R).add(ECN);
+        const below = C.clone().addScaledVector(HD, 45).sub(ECN).normalize().multiplyScalar(EARTH.R).add(ECN);
         ui.label('oc', 'Oceano', below, pulse(t, 83.7, 84.8, 0.2, 0.25), { cls: 'plain', stem: 70 });
         ui.seal('Distâncias fora de escala', pulse(t, 74.6, 84.9, 0.3, 0.3));
       } else {

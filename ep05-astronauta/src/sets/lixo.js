@@ -13,6 +13,7 @@ import { makeStation } from './comum/iss.js';
 import { makeCargo } from './comum/cargueiro.js';
 import { makeEarth } from './comum/terra.js';
 import { makeSpace } from './comum/espaco.js';
+import { faceEarth } from './orbita.js';
 import { makeCanister } from './lixo/recipiente.js';
 import { makeTrashKit } from './lixo/lixo.js';
 
@@ -124,6 +125,7 @@ export function create(L, { PH, def }) {
     cargoItems.push({ g, home: cfr(a, Math.cos(ang) * rr, Math.sin(ang) * rr), from: cfr(-hl - 1.2, (rc2() - 0.5) * 0.3, (rc2() - 0.5) * 0.3), t0: 69.2 + i * 0.13, rot: V(rc2() * 6, rc2() * 6, rc2() * 6) });
   }
   const earth = makeEarth(L, { radius: 400, sunDir: SUN }); outside.add(earth.root);
+  faceEarth(THREE, earth, 10.5, -81);
   earth.root.position.set(0, -470, 0);
 
   /* ================= trajeto do recipiente (no espaço do módulo) ================= */

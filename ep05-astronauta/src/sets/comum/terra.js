@@ -50,12 +50,12 @@ float cloudField(vec3 P, float t) {
   vec3 w = triW(P);
   vec3 q = P + 0.1 * vec3(triK(P, 1.3, 4.0, w).r - 0.5, triK(P, 1.3, 9.0, w).g - 0.5, triK(P, 1.3, 2.0, w).r - 0.5);
   q.x += t * 0.0004;
-  return triK(q, 0.9, 7.3, w).r * 0.5 + triK(q, 2.4, 1.0, w).g * 0.28 + triK(q, 6.5, 0.0, w).g * 0.14 + triK(q, 17.0, 0.0, w).b * 0.08;
+  return triK(q, 0.9, 7.3, w).r * 0.2 + triK(q, 2.4, 1.0, w).g * 0.42 + triK(q, 6.5, 0.0, w).g * 0.26 + triK(q, 17.0, 0.0, w).b * 0.12;
 }
 // versão barata só para a sombra das nuvens no chão (sem a distorção e sem as oitavas finas)
 float cloudShadow(vec3 P, float t) {
   vec3 w = triW(P);
-  return triK(P, 0.9, 7.3, w).r * 0.5 + triK(P, 2.4, 1.0, w).g * 0.28 + 0.11;
+  return triK(P, 0.9, 7.3, w).r * 0.2 + triK(P, 2.4, 1.0, w).g * 0.42 + 0.19;
 }
 `;
 
@@ -99,7 +99,7 @@ export function makeEarth(L, o = {}) {
         float day = smoothstep(-0.08, 0.22, nl);
         float dif = max(nl, 0.0);
         // sombra das nuvens (amostra a nuvem um pouco na direção do sol)
-        float cs = smoothstep(0.515, 0.55, cloudShadow(normalize(P + Ls * 0.004), uT)) * uCloudAmt;
+        float cs = smoothstep(0.49, 0.535, cloudShadow(normalize(P + Ls * 0.004), uT)) * uCloudAmt;
         dif *= 1.0 - cs * 0.55;
         vec3 sunC = mix(vec3(1.0, 0.55, 0.30), vec3(1.0, 0.97, 0.92), smoothstep(0.0, 0.35, nl));
         vec3 col = alb * sunC * dif * 1.5;
@@ -114,7 +114,7 @@ export function makeEarth(L, o = {}) {
         // névoa atmosférica (mais forte na borda e no lado iluminado)
         float fr = pow(1.0 - max(dot(N, V), 0.0), 2.4);
         vec3 haze = mix(vec3(0.20, 0.42, 0.85), vec3(0.9, 0.5, 0.3), 1.0 - smoothstep(0.0, 0.3, nl));
-        col = mix(col, haze * (0.05 + 0.75 * day), clamp(fr * 0.7 * uHaze + 0.03 * uHaze, 0.0, 1.0) * smoothstep(-0.2, 0.1, nl));
+        col = mix(col, haze * (0.05 + 0.75 * day), clamp(fr * 0.55 * uHaze + 0.03 * uHaze, 0.0, 1.0) * smoothstep(-0.2, 0.1, nl));
         gl_FragColor = vec4(col * uExposure, 1.0);
       }`
   });
@@ -134,8 +134,8 @@ export function makeEarth(L, o = {}) {
           vec3 P = normalize(vObj), N = normalize(vWN), V = normalize(cameraPosition - vWP), Ls = normalize(uSun);
           gInit(P);
           float d = cloudField(P, uT);
-          float a = smoothstep(0.545, 0.575, d) * uCloudAmt;
-          float thick = smoothstep(0.545, 0.6, d);
+          float a = smoothstep(0.49, 0.535, d) * uCloudAmt;
+          float thick = smoothstep(0.52, 0.57, d);
           float nl = dot(N, Ls), lit = smoothstep(-0.10, 0.25, nl);
           vec3 sunC = mix(vec3(1.0, 0.5, 0.28), vec3(1.0, 0.98, 0.95), smoothstep(0.0, 0.3, nl));
           vec3 col = sunC * (0.45 + 0.5 * max(nl, 0.0)) * (1.0 - thick * 0.3) * 0.95 * lit + vec3(0.01, 0.015, 0.03);
