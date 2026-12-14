@@ -1,6 +1,179 @@
-// STUB (dono: agente orbita). Terra com atmosfera.
-export function makeEarth(L, { radius = 6371e3 } = {}) {
-  const { THREE } = L; const root = new THREE.Group();
-  root.add(new THREE.Mesh(new THREE.SphereGeometry(radius, 96, 64), L.mat('#1d4f8f', { roughness: 0.6 })));
-  return { root, update() {} };
+// Terra vista da órbita (dono: agente orbita). Tudo procedural, num shader próprio: oceano com brilho especular do sol,
+// continentes genéricos (fBm triplanar sobre a esfera), gelo polar, nuvens numa casca própria (com sombra no chão),
+// névoa azul na borda, linha fina de atmosfera (casca aditiva), terminador dia/noite com luzes de cidades.
+//   const E = makeEarth(L, { radius, sunDir:[x,y,z], clouds: true, atmo: true, spin: 0.0025 })
+//   E.root (THREE.Group, centro da Terra na origem local) · E.update(t) (gira devagar: o chão "corre" sob a estação)
+//   E.setSun(vec3 mundo) · E.landAt(dirLocal: Vector3 unitário) → 0..1 (quanto há de terra; >0.5 = continente)
+//   E.uniforms (uSun, uSpin...) · E.surface (malha) · E.cloudMesh · E.atmoMesh
+// Unidades livres: o shader trabalha na esfera unitária, então funciona em qualquer raio (o cenário escolhe a escala).
+import * as THREE from 'three';
+import { NOISE } from './materials.js';
+
+const GLSL_NOISE = `
+uniform sampler2D uNoise;
+vec4 tS(vec2 uv) { // filtragem quíntica (sem degraus da bilinear)
+  vec2 dx = dFdx(uv), dy = dFdy(uv);
+  uv = uv * 256.0 + 0.5; vec2 i = floor(uv), f = uv - i; f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  return textureGrad(uNoise, (i + f - 0.5) / 256.0, dx, dy);
+}
+vec4 triN(vec3 p, vec3 n) {
+  vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z + 1e-4);
+  return tS(p.zy) * w.x + tS(p.xz) * w.y + tS(p.xy) * w.z;
+}
+const mat3 LROT = mat3(0.7364, 0.5524, -0.3906, -0.4560, 0.8298, 0.3218, 0.5000, -0.0796, 0.8624);
+float landField(vec3 P0) {
+  vec3 P = LROT * P0, n = P;
+  float c = triN(P * 0.33 + 0.31, n).r * 0.44 + triN(P * 0.9 + 1.1, n).g * 0.24 + triN(P * 2.3 + 1.7, n).r * 0.15 + triN(P * 5.9, n).g * 0.09 + triN(P * 15.0, n).r * 0.05 + triN(P * 41.0, n).b * 0.03;
+  return c;
+}
+float cloudField(vec3 P, float t) {
+  vec3 n = P;
+  vec3 q = P + 0.06 * vec3(triN(P * 3.0 + 4.0, n).r - 0.5, triN(P * 3.0 + 9.0, n).g - 0.5, triN(P * 3.0 + 2.0, n).r - 0.5);
+  float c = triN(q * 1.6 + 7.3, n).r * 0.45 + triN(q * 4.2 + vec3(t * 0.002, 0.0, 0.0), n).g * 0.3 + triN(q * 11.0, n).r * 0.15 + triN(q * 29.0, n).b * 0.1;
+  float band = 0.75 + 0.35 * cos(P.y * 9.0);
+  return c * band;
+}
+`;
+
+export function makeEarth(L, o = {}) {
+  const R = o.radius ?? 6371e3, root = new THREE.Group(); root.name = 'terra';
+  const spin = new THREE.Group(); root.add(spin); // a rotação lenta mexe só a superfície e as nuvens
+  const U = {
+    uNoise: { value: NOISE }, uSun: { value: new THREE.Vector3(...(o.sunDir ?? [0.5, 0.6, 0.6])).normalize() },
+    uLand: { value: o.landLevel ?? 0.557 }, uT: { value: 0 }, uCityGlow: { value: o.cityGlow ?? 1 }, uRadius: { value: R },
+    uHaze: { value: o.haze ?? 1 }, uCloudAmt: { value: o.cloudAmt ?? 1 }, uExposure: { value: o.exposure ?? 1 }
+  };
+  const surfMat = new THREE.ShaderMaterial({
+    uniforms: U,
+    vertexShader: `varying vec3 vObj; varying vec3 vWN; varying vec3 vWP;
+      void main(){ vObj = normalize(position); vWN = normalize(mat3(modelMatrix) * normal); vec4 wp = modelMatrix * vec4(position,1.0); vWP = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragmentShader: GLSL_NOISE + `
+      uniform vec3 uSun; uniform float uLand, uT, uCityGlow, uHaze, uCloudAmt, uExposure;
+      varying vec3 vObj; varying vec3 vWN; varying vec3 vWP;
+      void main(){
+        vec3 P = normalize(vObj), N = normalize(vWN), V = normalize(cameraPosition - vWP), Ls = normalize(uSun);
+        float c = landField(P);
+        float land = smoothstep(uLand - 0.003, uLand + 0.003, c);
+        float shelf = smoothstep(uLand - 0.022, uLand - 0.001, c) * (1.0 - land);
+        vec4 nz = triN(P * 21.0, P), nf = triN(P * 67.0 + 3.0, P);
+        // terra: floresta, savana, deserto, montanhas; gelo nos polos
+        float dry = smoothstep(0.42, 0.68, triN(P * 2.6 + 5.0, P).g + (0.25 - abs(P.y - 0.25)) * 0.35);
+        vec3 forest = mix(vec3(0.07, 0.17, 0.06), vec3(0.16, 0.25, 0.09), nz.g);
+        vec3 desert = mix(vec3(0.50, 0.40, 0.25), vec3(0.62, 0.50, 0.33), nf.r);
+        vec3 lc = mix(forest, desert, dry);
+        float hi = smoothstep(uLand + 0.05, uLand + 0.14, c + (nz.r - 0.5) * 0.05);
+        lc = mix(lc, vec3(0.34, 0.30, 0.26) * (0.8 + nf.g * 0.4), hi * 0.7);
+        lc *= 0.85 + 0.3 * nf.b;
+        vec3 oc = mix(vec3(0.010, 0.045, 0.12), vec3(0.03, 0.13, 0.22), shelf);
+        oc = mix(oc, vec3(0.06, 0.32, 0.38), shelf * shelf * 0.6);
+        float ice = smoothstep(0.80, 0.86, abs(P.y) + (nz.r - 0.5) * 0.08);
+        vec3 alb = mix(oc, lc, land);
+        alb = mix(alb, vec3(0.85, 0.88, 0.92), ice);
+        // iluminação
+        float nl = dot(N, Ls);
+        float day = smoothstep(-0.08, 0.22, nl);
+        float dif = max(nl, 0.0);
+        // sombra das nuvens (amostra a nuvem um pouco na direção do sol)
+        float cs = smoothstep(0.47, 0.66, cloudField(normalize(P + Ls * 0.004), uT)) * uCloudAmt;
+        dif *= 1.0 - cs * 0.55;
+        vec3 sunC = mix(vec3(1.0, 0.55, 0.30), vec3(1.0, 0.97, 0.92), smoothstep(0.0, 0.35, nl));
+        vec3 col = alb * sunC * dif * 1.5;
+        // brilho do sol no oceano (especular + brilho largo), com ondulação fina
+        vec3 Np = normalize(N + (vec3(nf.r, nf.g, nf.b) - 0.5) * 0.06 * (1.0 - land));
+        vec3 H = normalize(Ls + V);
+        float sp = pow(max(dot(Np, H), 0.0), 260.0) * 4.0 + pow(max(dot(N, H), 0.0), 40.0) * 0.12;
+        col += (1.0 - land) * (1.0 - ice) * sunC * sp * day * (1.0 - cs);
+        // luzes das cidades no lado noturno
+        float city = smoothstep(0.70, 0.86, triN(P * 48.0 + 11.0, P).b * 0.6 + triN(P * 9.0, P).g * 0.55) * land * (1.0 - ice) * (1.0 - hi);
+        col += vec3(1.0, 0.62, 0.25) * city * (1.0 - smoothstep(-0.12, 0.05, nl)) * 0.9 * uCityGlow;
+        // névoa atmosférica (mais forte na borda e no lado iluminado)
+        float fr = pow(1.0 - max(dot(N, V), 0.0), 2.4);
+        vec3 haze = mix(vec3(0.20, 0.42, 0.85), vec3(0.9, 0.5, 0.3), 1.0 - smoothstep(0.0, 0.3, nl));
+        col = mix(col, haze * (0.05 + 0.75 * day), clamp(fr * 0.7 * uHaze + 0.03 * uHaze, 0.0, 1.0) * smoothstep(-0.2, 0.1, nl));
+        gl_FragColor = vec4(col * uExposure, 1.0);
+      }`
+  });
+  const seg = o.segments ?? 192;
+  const surface = new THREE.Mesh(new THREE.SphereGeometry(R, seg, Math.round(seg * 0.66)), surfMat);
+  surface.castShadow = false; surface.receiveShadow = false; spin.add(surface);
+
+  let cloudMesh = null;
+  if (o.clouds !== false) {
+    const cm = new THREE.ShaderMaterial({
+      uniforms: U, transparent: true, depthWrite: false,
+      vertexShader: `varying vec3 vObj; varying vec3 vWN; varying vec3 vWP;
+        void main(){ vObj = normalize(position); vWN = normalize(mat3(modelMatrix) * normal); vec4 wp = modelMatrix * vec4(position,1.0); vWP = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
+      fragmentShader: GLSL_NOISE + `
+        uniform vec3 uSun; uniform float uT, uCloudAmt, uExposure; varying vec3 vObj; varying vec3 vWN; varying vec3 vWP;
+        void main(){
+          vec3 P = normalize(vObj), N = normalize(vWN), V = normalize(cameraPosition - vWP), Ls = normalize(uSun);
+          float d = cloudField(P, uT);
+          float a = smoothstep(0.47, 0.68, d) * uCloudAmt;
+          float thick = smoothstep(0.58, 0.8, d);
+          float nl = dot(N, Ls), lit = smoothstep(-0.10, 0.25, nl);
+          vec3 sunC = mix(vec3(1.0, 0.5, 0.28), vec3(1.0, 0.98, 0.95), smoothstep(0.0, 0.3, nl));
+          vec3 col = sunC * (0.45 + 0.5 * max(nl, 0.0)) * (1.0 - thick * 0.3) * 0.95 * lit + vec3(0.01, 0.015, 0.03);
+          float edge = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+          a *= 1.0 - edge * 0.5;
+          gl_FragColor = vec4(col * uExposure, a * 0.92);
+        }`
+    });
+    cloudMesh = new THREE.Mesh(new THREE.SphereGeometry(R * (o.cloudLift ?? 1.006), seg, Math.round(seg * 0.66)), cm);
+    cloudMesh.renderOrder = 2; cloudMesh.castShadow = false; cloudMesh.receiveShadow = false; spin.add(cloudMesh);
+  }
+
+  let atmoMesh = null;
+  if (o.atmo !== false) {
+    const Ra = R * (o.atmoScale ?? 1.028);
+    const am = new THREE.ShaderMaterial({
+      uniforms: { ...U, uRa: { value: Ra }, uR: { value: R }, uAtmo: { value: o.atmoStrength ?? 1 } },
+      transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending,
+      vertexShader: `varying vec3 vWP; varying vec3 vC; void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vWP = wp.xyz; vC = (modelMatrix * vec4(0.0,0.0,0.0,1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
+      fragmentShader: `uniform vec3 uSun; uniform float uRa, uR, uAtmo, uExposure; varying vec3 vWP; varying vec3 vC;
+        void main(){
+          vec3 C = vC;
+          vec3 ro = cameraPosition, rd = normalize(vWP - ro);
+          float tc = dot(C - ro, rd); vec3 pc = ro + rd * tc; float d = length(pc - C);
+          float h = (d - uR) / (uRa - uR);                // 0 na superfície, 1 no topo da casca
+          if (tc < 0.0) discard;
+          float g = exp(-max(h, 0.0) * 4.2) * smoothstep(1.0, 0.75, h);
+          g *= smoothstep(-0.25, 0.02, h);                // some por trás do disco
+          vec3 nrm = normalize(pc - C); float nl = dot(nrm, normalize(uSun));
+          float lit = smoothstep(-0.25, 0.25, nl);
+          vec3 col = mix(vec3(1.0, 0.42, 0.16), vec3(0.32, 0.60, 1.0), smoothstep(-0.05, 0.35, nl));
+          gl_FragColor = vec4(col * g * lit * 1.6 * uAtmo * uExposure, 1.0);
+        }`
+    });
+    atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(Ra, 128, 80), am);
+    atmoMesh.renderOrder = 3; atmoMesh.castShadow = false; atmoMesh.receiveShadow = false; root.add(atmoMesh);
+  }
+
+  // ---- cópia em JS do campo de continentes (para escolher onde fica oceano / costa) ----
+  const D = NOISE.image.data, S = NOISE.image.width;
+  const tex = (u, v, ch) => {
+    const x = u * S - 0.5, y = v * S - 0.5, xi = Math.floor(x), yi = Math.floor(y), q5 = (f) => f * f * f * (f * (f * 6 - 15) + 10), fx = q5(x - xi), fy = q5(y - yi);
+    const at = (i, j) => D[((((j % S) + S) % S) * S + (((i % S) + S) % S)) * 4 + ch] / 255;
+    return (at(xi, yi) * (1 - fx) + at(xi + 1, yi) * fx) * (1 - fy) + (at(xi, yi + 1) * (1 - fx) + at(xi + 1, yi + 1) * fx) * fy;
+  };
+  const triN = (p, n, ch) => {
+    let wx = Math.abs(n.x) ** 4, wy = Math.abs(n.y) ** 4, wz = Math.abs(n.z) ** 4; const s = wx + wy + wz + 1e-4; wx /= s; wy /= s; wz /= s;
+    return tex(p.z, p.y, ch) * wx + tex(p.x, p.z, ch) * wy + tex(p.x, p.y, ch) * wz;
+  };
+  const _a = new THREE.Vector3();
+  const sc = (P, k, off = 0) => _a.set(P.x * k + off, P.y * k + off, P.z * k + off);
+  // GLSL mat3(a,b,c...) é por colunas: LROT * P = col0*Px + col1*Py + col2*Pz
+  const LR = [0.7364, 0.5524, -0.3906, -0.4560, 0.8298, 0.3218, 0.5000, -0.0796, 0.8624];
+  const _r = new THREE.Vector3();
+  function landField(P0) {
+    const P = _r.set(LR[0] * P0.x + LR[3] * P0.y + LR[6] * P0.z, LR[1] * P0.x + LR[4] * P0.y + LR[7] * P0.z, LR[2] * P0.x + LR[5] * P0.y + LR[8] * P0.z).clone();
+    return triN(sc(P, 0.33, 0.31), P, 0) * 0.44 + triN(sc(P, 0.9, 1.1), P, 1) * 0.24 + triN(sc(P, 2.3, 1.7), P, 0) * 0.15 + triN(sc(P, 5.9), P, 1) * 0.09 + triN(sc(P, 15), P, 0) * 0.05 + triN(sc(P, 41), P, 2) * 0.03;
+  }
+  const rate = o.spin ?? 0.0025;
+  return {
+    root, spin, surface, cloudMesh, atmoMesh, uniforms: U, radius: R,
+    landAt: (P) => landField(P.clone().normalize()),
+    landLevel: U.uLand.value,
+    setSun(v) { U.uSun.value.copy(v).normalize(); },
+    update(t) { U.uT.value = t; spin.rotation.x = t * rate; if (cloudMesh) cloudMesh.rotation.x = t * rate * 0.15; }
+  };
 }
