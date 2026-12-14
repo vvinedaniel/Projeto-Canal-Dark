@@ -30,6 +30,7 @@ const SKIN = ['#e3b08f', '#c68e64', '#8d5a3b', '#f0c7a8', '#a8724e', '#5e3a26'];
 const HAIR = ['#2a1d15', '#3b2a1e', '#15110e', '#6b4a2e', '#8a8580', '#b08850'];
 const POLO = ['#24364f', '#2f4f7a', '#4a5560', '#6b2f3a', '#1f5a5a', '#3b3f6e'];
 const CARGO = ['#5b5a4c', '#3a3f45', '#6e6450', '#2d3440'];
+const ISS_BLUE = ['#4b7cc4', '#5182c8', '#5688cc', '#4f80c6'];   // um pouco acima de #3f6fb5–#4b7cc4: o ACES escurece/satura o azul   // macacão de voo azul-royal claro
 
 /** Poses prontas. Combine com mixPose(a, b, k) e com { ...POSES.x, face: {...} }. */
 export const POSES = {
@@ -120,9 +121,10 @@ export function makeAstronaut(L, { outfit = 'iss', seed = 1, skin: skinOpt, hair
   const { THREE } = L, rd = L.rng(seed * 7919 + 13), pick = (a) => a[Math.floor(rd() * a.length)];
   const M = materials(THREE);
   const apollo = outfit === 'apollo';
-  const cSkin = skinOpt ?? pick(SKIN), cHair = hairOpt ?? pick(HAIR), hairStyle = Math.floor(rd() * 3);
-  const cSuit = apollo ? '#e7e2d4' : (shirtOpt ?? pick(POLO)), cPants = apollo ? cSuit : (pantsOpt ?? pick(CARGO));
-  const cSock = apollo ? '#f0eee8' : pick(['#e9e9e6', '#9aa0a6', '#2a2d33']);
+  const cSkin = skinOpt ?? pick(SKIN), darkSkin = ['#8d5a3b', '#a8724e', '#5e3a26'].includes(cSkin), cHair = hairOpt ?? (darkSkin ? pick(HAIR.slice(0, 3)) : pick(HAIR)), hairStyle = Math.floor(rd() * 3);
+  const cSuit = apollo ? '#e7e2d4' : (shirtOpt ?? pick(ISS_BLUE)), cPants = apollo ? cSuit : (pantsOpt ?? cSuit); // macacão inteiriço
+  const sneakers = !apollo && rd() < 0.6;   // tênis brancos ou meias grossas cinza
+  const cSock = apollo ? '#f0eee8' : (sneakers ? '#f3f3f0' : '#8e949a');
   const jaw = 0.95 + rd() * 0.12, noseK = 0.9 + rd() * 0.25;
   const root = new THREE.Group(); root.name = 'astronaut';
 
@@ -224,34 +226,37 @@ export function makeAstronaut(L, { outfit = 'iss', seed = 1, skin: skinOpt, hair
   add('cloth', lath([[0.001, -0.08], [0.15, -0.06], [0.168, 0.06], [0.18, 0.14], [0.172, 0.19], [0.13, 0.235], [0.06, 0.255], [0.001, 0.258]], 0.65, 26), torsoTop, 'chest', TM(0, 0, -0.008));
   // peitoral/escápulas suaves (volume)
   add('cloth', sphere(0.1, 16, 10), torsoTop, 'chest', TM(0, 0.13, -0.035, 0, 0, 0, 1.5, 0.85, 0.75));
+  // macacão de voo (os dois trajes): zíper central do pescoço à virilha, gola, cós
+  add('metal', rb(0.012, 0.27, 0.01, 0.003), '#b9bec4', 'chest', TM(0, 0.11, 0.112));
+  add('metal', rb(0.012, 0.22, 0.01, 0.003), '#b9bec4', 'waist', TM(0, 0.04, 0.1));
+  add('metal', rb(0.012, 0.13, 0.01, 0.003), '#b9bec4', 'pelvis', TM(0, 0.02, 0.112, 0.25, 0, 0));
+  add('cloth', rb(0.022, 0.29, 0.012, 0.004), seam, 'chest', TM(0, 0.11, 0.108));
+  add('cloth', lath([[0.07, 0.0], [0.076, 0.022], [0.088, 0.036], [0.072, 0.044]], 0.9, 20), darker(cSuit, 0.9), 'chest', TM(0, 0.232, -0.004));
+  add('cloth', lath([[0.152, 0], [0.152, 0.035]], 0.65, 24), darker(cSuit, 0.88), 'waist', TM(0, -0.03, 0));
+  const chestT = (x, y, z, sxd) => TM(x, y, z, -0.18, 0.25 * sxd, 0);
   if (apollo) {
-    // zíper central do pescoço à virilha, bolsos no peito com canetas, faixa de nome lisa, emblema genérico no ombro
-    add('metal', rb(0.012, 0.27, 0.01, 0.003), '#b9bec4', 'chest', TM(0, 0.11, 0.112));
-    add('metal', rb(0.012, 0.22, 0.01, 0.003), '#b9bec4', 'waist', TM(0, 0.04, 0.1));
-    add('metal', rb(0.012, 0.13, 0.01, 0.003), '#b9bec4', 'pelvis', TM(0, 0.02, 0.112, 0.25, 0, 0));
-    add('cloth', rb(0.022, 0.29, 0.012, 0.004), seam, 'chest', TM(0, 0.11, 0.108));
+    // bolsos no peito com canetas, faixa de nome lisa
     for (const sx of [1, -1]) {
       add('cloth', rb(0.085, 0.1, 0.02, 0.008), darker(cSuit, 0.93), 'chest', TM(0.075 * sx, 0.1, 0.1, -0.15, 0.25 * sx, 0));
       add('cloth', rb(0.088, 0.035, 0.024, 0.008), darker(cSuit, 0.86), 'chest', TM(0.075 * sx, 0.145, 0.106, -0.15, 0.25 * sx, 0));
     }
-    // canetas (bolso esquerdo) e lanterninha (bolso direito)
     [['#e8792a', 0.06], ['#22252a', 0.08], ['#c7c9cc', 0.094]].forEach(([c, x]) => add('metal', cylG(0.0045, 0.0045, 0.06, 8), c, 'chest', TM(x, 0.16, 0.1, -0.15, 0, 0)));
     add('metal', cylG(0.008, 0.008, 0.05, 10), '#3a3f45', 'chest', TM(-0.07, 0.165, 0.1, -0.15, 0, 0));
     add('cloth', rb(0.07, 0.016, 0.01, 0.003), '#f6f4ee', 'chest', TM(-0.075, 0.2, 0.096, -0.2, -0.25, 0));
-    // gola
-    add('cloth', lath([[0.07, 0.0], [0.074, 0.03], [0.068, 0.045]], 0.9, 20), darker(cSuit, 0.9), 'chest', TM(0, 0.235, -0.004));
-    // cinto de tecido (cós)
-    add('cloth', lath([[0.152, 0], [0.152, 0.035]], 0.65, 24), darker(cSuit, 0.88), 'waist', TM(0, -0.03, 0));
   } else {
-    // camisa polo: gola dobrada, carcela com botões, emblema genérico, barra da camisa; calça cargo com cinto
-    add('cloth', lath([[0.062, 0.0], [0.07, 0.012], [0.085, 0.03], [0.095, 0.034], [0.074, 0.04]], 0.92, 22), darker(cSuit, 0.92), 'chest', TM(0, 0.232, -0.002));
-    add('cloth', rb(0.03, 0.09, 0.012, 0.004), darker(cSuit, 0.88), 'chest', TM(0, 0.19, 0.11, -0.2, 0, 0));
-    [0.205, 0.17].forEach((y) => add('eyes', cylG(0.0045, 0.0045, 0.004, 10), '#f2f0ea', 'chest', TM(0, y, 0.118, Math.PI / 2 - 0.2, 0, 0)));
-    add('cloth', cylG(0.022, 0.022, 0.006, 18), '#d9a441', 'chest', TM(0.075, 0.15, 0.106, Math.PI / 2 - 0.2, 0, 0.25));
-    add('cloth', cylG(0.016, 0.016, 0.007, 18), '#2f7fd6', 'chest', TM(0.075, 0.15, 0.107, Math.PI / 2 - 0.2, 0, 0.25));
-    add('cloth', lath([[0.156, 0], [0.158, 0.025]], 0.66, 24), darker(cSuit, 0.9), 'waist', TM(0, -0.055, 0));
-    add('cloth', lath([[0.162, 0], [0.162, 0.035]], 0.67, 24), '#2a2622', 'pelvis', TM(0, 0.07, 0));
-    add('metal', rb(0.045, 0.032, 0.012, 0.004), '#a9adb2', 'pelvis', TM(0, 0.087, 0.112));
+    // patch de missão genérico (peito esquerdo = +x): disco azul-marinho, borda amarela, órbita branca e estrelas
+    const pz = 0.104, py = 0.165, px = 0.072, rot = (g) => { g.rotateX(Math.PI / 2); return g; };
+    add('cloth', rot(cylG(0.033, 0.033, 0.006, 24)), '#e0b23c', 'chest', chestT(px, py, pz, 1));
+    add('cloth', rot(cylG(0.0285, 0.0285, 0.007, 24)), '#14254a', 'chest', chestT(px, py, pz + 0.0006, 1));
+    { const g = new THREE.TorusGeometry(0.019, 0.0016, 5, 28); g.scale(1, 0.42, 1); g.rotateZ(0.35); add('eyes', g, '#f4f4f0', 'chest', chestT(px, py - 0.002, pz + 0.0045, 1)); }
+    add('eyes', sphere(0.0075, 12, 8), '#3d8fe0', 'chest', chestT(px, py - 0.002, pz + 0.003, 1));                       // planeta
+    [[-0.016, 0.014], [0.012, 0.017], [0.019, -0.012], [-0.011, -0.016]].forEach(([dx, dy]) => add('eyes', sphere(0.0022, 6, 4), '#ffffff', 'chest', chestT(px + dx, py + dy, pz + 0.004, 1)));
+    // tarja de nome em branco (peito direito = −x) com velcro embaixo
+    add('cloth', rb(0.078, 0.024, 0.006, 0.003), '#f4f3ee', 'chest', chestT(-0.074, 0.185, 0.102, -1));
+    add('cloth', rb(0.078, 0.004, 0.0065, 0.001), darker(cSuit, 0.6), 'chest', chestT(-0.074, 0.198, 0.1025, -1));
+    add('cloth', rb(0.07, 0.03, 0.005, 0.003), darker(cSuit, 0.72), 'chest', chestT(-0.074, 0.145, 0.104, -1));   // velcro
+    // bolso de caneta na manga ficaria no braço; aqui: duas canetas na gola do bolso direito
+    [['#e8792a', -0.058], ['#22252a', -0.045]].forEach(([c, x]) => add('metal', cylG(0.004, 0.004, 0.05, 8), c, 'chest', TM(x, 0.13, 0.108, -0.18, 0, 0)));
   }
 
   /* pescoço e cabeça */
@@ -290,29 +295,59 @@ export function makeAstronaut(L, { outfit = 'iss', seed = 1, skin: skinOpt, hair
     add('skin', g, '#6e2a26', 'mouth', TM(0, 0, faceZ(0.06) + 0.0005));
     add('eyes', sphere(1, 14, 8), '#3a1714', 'mouthOpen', TM(0, -0.006, faceZ(0.052) - 0.004, 0, 0, 0, 0.016, 0.012, 0.008)); }
   // cabelo curto (3 estilos)
-  { const cap = new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI * (hairStyle === 1 ? 0.56 : 0.5));
-    H(cap, cHair, 0, 0.123, -0.006, -0.42, 0, 0, 0.083, 0.118, 0.102, 'cloth');
-    if (hairStyle === 2) H(sphere(1, 18, 10), cHair, 0.01, 0.205, 0.035, -0.4, 0, 0.12, 0.062, 0.026, 0.06, 'cloth');   // topete
-    if (hairStyle === 0) H(sphere(1, 18, 10), cHair, 0, 0.205, 0.0, 0, 0, 0, 0.074, 0.03, 0.085, 'cloth');
+  { // casca de cabelo colada ao crânio: triângulos da própria cabeça acima da linha do cabelo, afastados 3–7 mm (nada de "gorro")
+    const src = headGeo.toNonIndexed(), P = src.attributes.position, Nn = src.attributes.normal, keep = [], kn = [];
+    const front = [0.6, 0.66, 0.56][hairStyle], vol = [0.05, 0.035, 0.065][hairStyle];
+    for (let i = 0; i < P.count; i += 3) {
+      let cy = 0, cz = 0; for (let k = 0; k < 3; k++) { cy += P.getY(i + k) / 3; cz += P.getZ(i + k) / 3; }
+      const hy = (cy - 0.118) / 0.116, th = cz > 0.025 ? front : (cz < -0.03 ? -0.28 : 0.22);
+      if (hy < th) continue;
+      for (let k = 0; k < 3; k++) {
+        const x = P.getX(i + k), y = P.getY(i + k), z = P.getZ(i + k), h = (y - 0.118) / 0.116, f = 1.03 + vol * Math.max(0, h) ** 1.5;
+        keep.push(x * f, 0.118 + (y - 0.118) * f, -0.004 + (z + 0.004) * f); kn.push(Nn.getX(i + k), Nn.getY(i + k), Nn.getZ(i + k));
+      }
+    }
+    const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3)); hg.setAttribute('normal', new THREE.Float32BufferAttribute(kn, 3));
+    add('cloth', hg, cHair, 'head');
+    if (hairStyle === 2) H(sphere(1, 18, 10), cHair, 0.01, 0.205, 0.04, -0.4, 0, 0.12, 0.055, 0.02, 0.05, 'cloth');   // topete curto
     for (const sx of [1, -1]) H(rb(0.01, 0.03, 0.02, 0.004), cHair, 0.077 * sx, 0.125, 0.025, 0, 0, 0, 1, 1, 1, 'cloth'); // costeletas
+  }
+
+  // headset leve com microfone (traje ISS)
+  if (!apollo) {
+    const hs = '#2b2e33';
+    { const g = new THREE.TorusGeometry(0.087, 0.0042, 6, 28, Math.PI); g.scale(1.1, 1.2, 1); add('eyes', g, hs, 'head', TM(0, 0.118, -0.008, -0.12, 0, 0)); }
+    for (const sx of [1, -1]) {
+      add('eyes', cylG(0.025, 0.025, 0.014, 18), hs, 'head', TM(0.096 * sx, 0.112, -0.006, 0, 0, Math.PI / 2));
+      add('cloth', cylG(0.02, 0.02, 0.006, 18), '#5c6168', 'head', TM(0.104 * sx, 0.112, -0.006, 0, 0, Math.PI / 2));
+    }
+    const mz = faceZ(0.056);
+    const c = new THREE.CatmullRomCurve3([new THREE.Vector3(0.1, 0.104, 0.0), new THREE.Vector3(0.092, 0.075, 0.045), new THREE.Vector3(0.055, 0.058, mz + 0.002), new THREE.Vector3(0.026, 0.055, mz + 0.014)]);
+    add('eyes', new THREE.TubeGeometry(c, 16, 0.0028, 6, false), hs, 'head');
+    add('eyes', sphere(0.0065, 10, 8), '#16181b', 'head', TM(0.024, 0.055, mz + 0.015, 0, 0, 0, 1.3, 1, 1));
   }
 
   /* braços */
   for (const [s, sx] of [['L', 1], ['R', -1]]) {
     const sh = 'shoulder' + s, el = 'elbow' + s, wr = 'wrist' + s, pm = 'palm' + s;
     add('cloth', sphere(0.056, 16, 12), cSuit, sh, TM(-0.004 * sx, -0.012, 0, 0, 0, 0, 1, 1.05, 0.95));                  // deltoide
-    if (apollo) {
+    {
       add('cloth', limb(0.055, 0.044, 0.28, { fold: 0.03, sz: 0.95 }), cSuit, sh);
       add('cloth', limb(0.045, 0.036, 0.25, { fold: 0.035, sz: 0.92 }), cSuit, el);
       add('cloth', lath([[0.039, 0], [0.04, 0.03], [0.038, 0.034]], 0.92, 16), seam, el, TM(0, -0.245, 0));   // punho
-      add('cloth', cylG(0.027, 0.027, 0.004, 18), '#c4cbd3', sh, TM(0.054 * sx, -0.07, 0.002, 0, 0, Math.PI / 2));   // emblema genérico
-      add('cloth', cylG(0.02, 0.02, 0.005, 18), '#2f5f9e', sh, TM(0.055 * sx, -0.07, 0.002, 0, 0, Math.PI / 2));
+      if (apollo) {
+        add('cloth', cylG(0.027, 0.027, 0.004, 18), '#c4cbd3', sh, TM(0.054 * sx, -0.07, 0.002, 0, 0, Math.PI / 2));   // emblema genérico
+        add('cloth', cylG(0.02, 0.02, 0.005, 18), '#2f5f9e', sh, TM(0.055 * sx, -0.07, 0.002, 0, 0, Math.PI / 2));
+      } else if (s === 'L') { // bandeira genérica listrada (sem país): moldura, 3 faixas e um disco
+        const fx = 0.0565, FT = (y, z, w) => TM(fx, y, z, 0, 0, 0, 1, 1, 1);
+        add('cloth', rb(0.006, 0.05, 0.068, 0.004), '#e9e7df', sh, FT(-0.075, 0.004));
+        [['#1f7f86', -0.06], ['#f3f1ea', -0.075], ['#1f7f86', -0.09]].forEach(([c, y]) => add('cloth', rb(0.007, 0.0145, 0.06, 0.002), c, sh, FT(y, 0.004)));
+        add('eyes', cylG(0.0075, 0.0075, 0.008, 14), '#e88a2a', sh, TM(fx + 0.001, -0.075, 0.004, 0, 0, Math.PI / 2));
+      } else { // ombro direito: patch redondo genérico + velcro
+        add('cloth', cylG(0.025, 0.025, 0.005, 18), '#e0b23c', sh, TM(-0.055, -0.075, 0.002, 0, 0, Math.PI / 2));
+        add('cloth', cylG(0.021, 0.021, 0.006, 18), '#14254a', sh, TM(-0.0555, -0.075, 0.002, 0, 0, Math.PI / 2));
+      }
       if (s === 'L') add('cloth', rb(0.03, 0.09, 0.016, 0.006), darker(cSuit, 0.92), sh, TM(0.035, -0.16, 0.035, 0, 0.6, 0)); // bolso de lápis na manga
-    } else {
-      add('cloth', limb(0.06, 0.054, 0.15, { fold: 0.02, sz: 0.95, cap1: 0.2 }), cSuit, sh);               // manga curta
-      add('cloth', lath([[0.056, 0], [0.058, 0.012]], 0.95, 18), darker(cSuit, 0.9), sh, TM(0, -0.15, 0));
-      add('skin', limb(0.044, 0.038, 0.28, { sz: 0.95 }), cSkin, sh);
-      add('skin', limb(0.04, 0.03, 0.25, { sz: 0.85, mid: 0.006 }), cSkin, el);
     }
     // mão: palma, eminência tenar, dedos com 3 falanges e unha, punho
     add('skin', limb(0.03, 0.028, 0.035, { sz: 0.7 }), cSkin, wr, TM(0, 0.01, 0));
@@ -336,25 +371,35 @@ export function makeAstronaut(L, { outfit = 'iss', seed = 1, skin: skinOpt, hair
     add('cloth', limb(0.08, 0.058, 0.42, { fold: 0.025, sz: 0.95, mid: 0.006 }), cPants, hp);
     add('cloth', limb(0.058, 0.045, 0.39, { fold: 0.03, sz: 0.95, mid: 0.004 }), cPants, kn);
     add('cloth', lath([[0.001, 0.02], [0.085, 0.022], [0.086, 0.06], [0.07, 0.11], [0.001, 0.12]], 0.9, 20), cPants, hp, TM(0, -0.08, 0)); // glúteo/coxa alta
+    add('cloth', rb(0.09, 0.12, 0.022, 0.01), darker(cSuit, 0.93), hp, TM(0.01 * sx, -0.26, 0.055, 0.05, 0, 0));     // bolso da coxa
+    add('cloth', rb(0.094, 0.035, 0.026, 0.01), darker(cSuit, 0.86), hp, TM(0.01 * sx, -0.205, 0.058, 0.05, 0, 0));
+    add('cloth', lath([[0.048, 0], [0.05, 0.035], [0.048, 0.04]], 0.95, 16), seam, kn, TM(0, -0.39, 0));
     if (apollo) {
-      add('cloth', rb(0.09, 0.12, 0.022, 0.01), darker(cSuit, 0.93), hp, TM(0.01 * sx, -0.26, 0.055, 0.05, 0, 0));     // bolso da coxa
-      add('cloth', rb(0.094, 0.035, 0.026, 0.01), darker(cSuit, 0.86), hp, TM(0.01 * sx, -0.205, 0.058, 0.05, 0, 0));
-      add('cloth', lath([[0.048, 0], [0.05, 0.035], [0.048, 0.04]], 0.95, 16), seam, kn, TM(0, -0.39, 0));
       // bota macia de voo
       add('cloth', limb(0.05, 0.052, 0.08, { sz: 1 }), cSock, an, TM(0, 0.06, 0));
       add('cloth', rb(0.095, 0.075, 0.25, 0.03), cSock, an, TM(0, -0.035, 0.05));
       add('cloth', rb(0.1, 0.018, 0.26, 0.008), '#9ea3a6', an, TM(0, -0.07, 0.05));
       add('cloth', rb(0.03, 0.01, 0.12, 0.004), '#c9cbc7', an, TM(0, 0.0, 0.11, 0.3, 0, 0));
     } else {
-      // bolsos cargo laterais com aba, costura lateral
-      add('cloth', rb(0.03, 0.15, 0.12, 0.012), darker(cPants, 0.95), hp, TM(0.07 * sx, -0.25, 0.0));
-      add('cloth', rb(0.034, 0.03, 0.125, 0.01), darker(cPants, 0.85), hp, TM(0.072 * sx, -0.18, 0.0));
-      add('cloth', rb(0.004, 0.38, 0.006, 0.002), pSeam, kn, TM(0.056 * sx, -0.18, 0));
-      add('cloth', lath([[0.05, 0], [0.051, 0.03]], 0.95, 16), darker(cPants, 0.85), kn, TM(0, -0.37, 0));
-      // meias
-      add('cloth', limb(0.044, 0.045, 0.1, { sz: 1 }), cSock, an, TM(0, 0.075, 0));
-      add('cloth', limb(0.045, 0.038, 0.2, { sz: 0.75, seg: 16 }), cSock, an, TM(0, -0.02, -0.03, Math.PI / 2 + 0.05, 0, 0));
-      add('cloth', sphere(1, 14, 10), cSock, an, TM(0, -0.035, -0.02, 0, 0, 0, 0.042, 0.04, 0.05));
+      // bolso lateral da coxa com velcro, bolso da canela com lapela, costura lateral
+      add('cloth', rb(0.03, 0.13, 0.11, 0.012), darker(cPants, 0.94), hp, TM(0.07 * sx, -0.27, 0.0));
+      add('cloth', rb(0.034, 0.03, 0.115, 0.01), darker(cPants, 0.84), hp, TM(0.072 * sx, -0.205, 0.0));
+      add('cloth', rb(0.036, 0.008, 0.06, 0.002), darker(cPants, 0.62), hp, TM(0.073 * sx, -0.205, 0.0));
+      add('cloth', rb(0.075, 0.1, 0.02, 0.008), darker(cPants, 0.93), kn, TM(0.012 * sx, -0.17, 0.045, 0.06, 0, 0));
+      add('cloth', rb(0.079, 0.03, 0.024, 0.008), darker(cPants, 0.84), kn, TM(0.012 * sx, -0.12, 0.048, 0.06, 0, 0));
+      add('cloth', rb(0.004, 0.36, 0.006, 0.002), pSeam, kn, TM(0.056 * sx, -0.2, 0));
+      if (sneakers) { // tênis brancos: cano, cabedal, solado cinza, cadarço
+        add('cloth', limb(0.047, 0.048, 0.06, { sz: 1 }), '#d9dadc', an, TM(0, 0.07, 0));
+        add('cloth', rb(0.088, 0.07, 0.23, 0.032), cSock, an, TM(0, -0.03, 0.045));
+        add('cloth', rb(0.094, 0.022, 0.245, 0.01), '#a9adb1', an, TM(0, -0.066, 0.045));
+        add('cloth', rb(0.04, 0.008, 0.1, 0.003), '#c9ccd0', an, TM(0, 0.008, 0.095, 0.32, 0, 0));
+        add('cloth', rb(0.006, 0.02, 0.06, 0.002), '#3f6fb5', an, TM(0.045 * sx, -0.03, 0.05));
+      } else { // meias grossas cinza
+        add('cloth', limb(0.05, 0.049, 0.1, { sz: 1, fold: 0.04 }), cSock, an, TM(0, 0.075, 0));
+        add('cloth', limb(0.048, 0.04, 0.2, { sz: 0.75, seg: 16 }), cSock, an, TM(0, -0.02, -0.03, Math.PI / 2 + 0.05, 0, 0));
+        add('cloth', sphere(1, 14, 10), cSock, an, TM(0, -0.035, -0.02, 0, 0, 0, 0.046, 0.043, 0.054));
+        add('cloth', lath([[0.051, 0], [0.052, 0.012]], 1, 16), darker(cSock, 0.8), an, TM(0, 0.16, 0));
+      }
     }
   }
 

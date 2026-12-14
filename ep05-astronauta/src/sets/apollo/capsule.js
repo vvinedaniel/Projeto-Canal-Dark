@@ -52,8 +52,8 @@ export function makeCapsule(L, o = {}) {
   /* ---------- materiais ---------- */
   const M = {
     ablator: Mt.grain(new THREE.MeshStandardMaterial({ color: '#6e4a2c', roughness: 0.9 }), { scale: 0.6, color: 0.5, bump: 0.6, pores: 0.5, tint2: '#3a2414', key: 'abl' }),
-    ablCut: Mt.grain(new THREE.MeshStandardMaterial({ color: '#8a5d35', roughness: 0.95, side: THREE.DoubleSide }), { scale: 0.25, color: 0.55, bump: 0.5, pores: 0.6, tint2: '#4a2c16', key: 'ablc' }),
-    insul: Mt.grain(new THREE.MeshStandardMaterial({ color: '#e0b24a', roughness: 1, side: THREE.DoubleSide }), { scale: 0.2, color: 0.5, bump: 0.8, pores: 0.6, tint2: '#a87a20', key: 'ins' }),
+    ablCut: Mt.grain(new THREE.MeshStandardMaterial({ color: '#8a5d35', roughness: 0.95, side: THREE.DoubleSide }), { scale: 0.25, color: 0.15, bump: 0.25, pores: 0.3, tint2: '#6a4426', key: 'ablc' }),
+    insul: Mt.grain(new THREE.MeshStandardMaterial({ color: '#e0b24a', roughness: 1, side: THREE.DoubleSide }), { scale: 0.2, color: 0.15, bump: 0.3, pores: 0.3, tint2: '#c89a38', key: 'ins' }),
     vesselCut: Mt.steel('#a7acb1', { m: { side: THREE.DoubleSide, roughness: 0.5 } }),
     skin: Mt.foil('#d3d6d8', { m: { side: THREE.DoubleSide, roughness: 0.28 }, bump: 0.25, scale: 1.4 }),
     wall: Mt.panelWhite('#9d9b92', { m: { side: THREE.DoubleSide }, scale: 1.0 }),

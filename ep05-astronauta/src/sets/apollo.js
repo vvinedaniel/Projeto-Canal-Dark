@@ -14,16 +14,25 @@ import * as P from './apollo/props.js';
 export function create(L, { PH, def }) {
   const { THREE } = L, { sstep, clamp01, lerp, ease, pulse } = L;
   const scene = new THREE.Scene();
-  const rig = spaceBackdrop(L, scene, { studio: { size: 3, sunDir: [0.35, 0.85, 0.9], sun: 2.1, hemi: 0.45, rim: 0.6 }, earth: { dir: [-0.5, 0.0, -0.87], ang: 0.07 } });
+  const rig = spaceBackdrop(L, scene, { studio: { size: 3, sunDir: [0.35, 0.85, 0.9], sun: 2.1, hemi: 0.45, rim: 0.6 }, earth: { dir: [-0.232, -0.066, -0.971], ang: 0.05 } });
   const SUN0 = rig.dir.clone();
   const cap = makeCapsule(L); scene.add(cap.root);
+  // capacete branco de traje preso na parede esquerda (leitura imediata de "astronauta"; só neste cenário)
+  { const h = new THREE.Group(), white = new THREE.MeshPhysicalMaterial({ color: '#f1f0ea', roughness: 0.35, clearcoat: 0.8 });
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.15, 28, 20), white); shell.scale.set(1, 1.08, 1.05); h.add(shell);
+    const visor = new THREE.Mesh(new THREE.SphereGeometry(0.152, 28, 16, -0.95, 1.9, 0.95, 0.95), new THREE.MeshPhysicalMaterial({ color: '#c99a3a', metalness: 1, roughness: 0.12 }));
+    visor.scale.set(1.02, 1.1, 1.07); h.add(visor);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 10, 28), new THREE.MeshStandardMaterial({ color: '#8f969d', metalness: 0.9, roughness: 0.3 })); ring.rotation.x = Math.PI / 2; ring.position.y = -0.15; h.add(ring);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.34, 0.012), new THREE.MeshStandardMaterial({ color: '#3a3d40', roughness: 0.9 })); strap.position.z = -0.16; h.add(strap);
+    h.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const m = cap.wall(-97 * Math.PI / 180, 1.18, 0.17); h.applyMatrix4(m); h.rotateY(0.5); scene.add(h); }
   const lamp = new THREE.PointLight('#ffeacc', 1.3, 4.5, 1.6); lamp.position.set(0, 2.35, -0.25); scene.add(lamp);
   const fill = new THREE.PointLight('#9cc8ff', 0.6, 4, 1.8); fill.position.set(-1.0, 1.6, -0.3); scene.add(fill);
 
   /* ---------- astronautas ---------- */
-  const A = makeAstronaut(L, { outfit: 'apollo', seed: 4 });   // o protagonista (flutua no meio)
+  const A = makeAstronaut(L, { outfit: 'apollo', seed: 4, hair: '#2e2018' });   // o protagonista (flutua no meio)
   const B = makeAstronaut(L, { outfit: 'apollo', seed: 11 });  // assento da esquerda (disfarça na janela, se esquiva)
-  const C = makeAstronaut(L, { outfit: 'apollo', seed: 9 });   // assento da direita (lista, relógio, guardanapo)
+  const C = makeAstronaut(L, { outfit: 'apollo', seed: 9, hair: '#5a3a22' });   // assento da direita (lista, relógio, guardanapo)
   [A, B, C].forEach((a) => scene.add(a.root));
   const A0 = new THREE.Vector3(0.02, 1.24, -0.22);
   B.root.position.set(-0.66, 1.12, -0.3); B.root.rotation.set(-0.08, 0.18, 0);
@@ -208,7 +217,7 @@ export function create(L, { PH, def }) {
       /* --- interface --- */
       ui.badge('Missões Apollo · 1969–1972', pulse(t, 9.1, 12.6, 0.3, 0.4));
       ui.badge('Cerca de 45 minutos', pulse(t, 22.9, 24.8, 0.25, 0.35));
-      ui.label('cap', 'Cápsula de comando', [-1.15, 2.55, 0.0], pulse(t, 9.35, 11.1, 0.3, 0.3), { cls: 'plain', stem: 40 });
+      ui.label('cap', 'Cápsula de comando', [0.75, 2.75, 0.0], pulse(t, 9.3, 10.15, 0.25, 0.3), { cls: 'plain', stem: 50, dx: -40 });
       ui.label('bag', 'Saco plástico', wpos(bag.root).add(new THREE.Vector3(0, -0.08, 0)), pulse(t, 11.55, 13.15, 0.25, 0.3), { stem: 60, dx: 70 });
       ui.label('tape', 'Fita adesiva', wpos(tape), pulse(t, 13.95, 15.2, 0.25, 0.3), { cls: 'accent', stem: 70 });
       ui.label('germ', 'Germicida', wpos(bag.germ).add(new THREE.Vector3(0, 0.01, 0)), pulse(t, 18.45, 20.25, 0.2, 0.3), { cls: 'good', stem: 90, dx: -40 });

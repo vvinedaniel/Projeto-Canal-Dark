@@ -11,27 +11,51 @@ import { NOISE } from './materials.js';
 
 const GLSL_NOISE = `
 uniform sampler2D uNoise;
-vec4 tS(vec2 uv) { // filtragem quíntica (sem degraus da bilinear)
-  vec2 dx = dFdx(uv), dy = dFdy(uv);
+// Custo por pixel (render por software): gradientes analíticos (sem dFdx por amostra), projeção triplanar só onde o
+// peso passa de ~5%, oitavas que ficam menores que o pixel viram a média (0,5) e não são amostradas.
+vec3 gX, gY; float gFw;            // derivadas de P na tela (esfera unitária) e tamanho do pixel; definidas no main
+vec4 tS(vec2 uv, vec2 dx, vec2 dy) { // filtragem quíntica (sem degraus da bilinear)
   uv = uv * 256.0 + 0.5; vec2 i = floor(uv), f = uv - i; f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   return textureGrad(uNoise, (i + f - 0.5) / 256.0, dx, dy);
 }
-vec4 triN(vec3 p, vec3 n) {
-  vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z + 1e-4);
-  return tS(p.zy) * w.x + tS(p.xz) * w.y + tS(p.xy) * w.z;
+vec3 triW(vec3 n) { vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z + 1e-4); w = max(w - 0.02, 0.0); return w / (w.x + w.y + w.z + 1e-4); }
+// amostra triplanar de p = P*k + off (k = frequência, para as derivadas)
+vec4 triK(vec3 P, float k, float off, vec3 w) {
+  float lod = 1.0 - smoothstep(1.0, 2.6, 256.0 * k * gFw);
+  if (lod <= 0.0) return vec4(0.5);
+  vec3 p = P * k + off, dx = gX * k, dy = gY * k; vec4 r = vec4(0.0);
+  if (w.x > 0.0) r += tS(p.zy, dx.zy, dy.zy) * w.x;
+  if (w.y > 0.0) r += tS(p.xz, dx.xz, dy.xz) * w.y;
+  if (w.z > 0.0) r += tS(p.xy, dx.xy, dy.xy) * w.z;
+  return mix(vec4(0.5), r, lod);
 }
+// só a projeção dominante (detalhes finos: costura invisível)
+vec4 tri1(vec3 P, float k, float off, vec3 n) {
+  float lod = 1.0 - smoothstep(1.0, 2.6, 256.0 * k * gFw);
+  if (lod <= 0.0) return vec4(0.5);
+  vec3 p = P * k + off, dx = gX * k, dy = gY * k, a = abs(n); vec4 r;
+  if (a.x > a.y && a.x > a.z) r = tS(p.zy, dx.zy, dy.zy); else if (a.y > a.z) r = tS(p.xz, dx.xz, dy.xz); else r = tS(p.xy, dx.xy, dy.xy);
+  return mix(vec4(0.5), r, lod);
+}
+void gInit(vec3 P) { gX = dFdx(P); gY = dFdy(P); gFw = sqrt(length(gX) * length(gY)); }
 const mat3 LROT = mat3(0.7364, 0.5524, -0.3906, -0.4560, 0.8298, 0.3218, 0.5000, -0.0796, 0.8624);
 float landField(vec3 P0) {
-  vec3 P = LROT * P0, n = P;
-  float c = triN(P * 0.33 + 0.31, n).r * 0.44 + triN(P * 0.9 + 1.1, n).g * 0.24 + triN(P * 2.3 + 1.7, n).r * 0.15 + triN(P * 5.9, n).g * 0.09 + triN(P * 15.0, n).r * 0.05 + triN(P * 41.0, n).b * 0.03;
+  vec3 P = LROT * P0; vec3 sx = gX, sy = gY; gX = LROT * gX; gY = LROT * gY; vec3 w = triW(P);
+  float c = triK(P, 0.33, 0.31, w).r * 0.44 + triK(P, 0.9, 1.1, w).g * 0.24 + triK(P, 2.3, 1.7, w).r * 0.15 + triK(P, 5.9, 0.0, w).g * 0.09 + triK(P, 15.0, 0.0, w).r * 0.05 + triK(P, 41.0, 0.0, w).b * 0.03;
+  gX = sx; gY = sy;
   return c;
 }
 float cloudField(vec3 P, float t) {
-  vec3 n = P;
-  vec3 q = P + 0.06 * vec3(triN(P * 3.0 + 4.0, n).r - 0.5, triN(P * 3.0 + 9.0, n).g - 0.5, triN(P * 3.0 + 2.0, n).r - 0.5);
-  float c = triN(q * 1.6 + 7.3, n).r * 0.45 + triN(q * 4.2 + vec3(t * 0.002, 0.0, 0.0), n).g * 0.3 + triN(q * 11.0, n).r * 0.15 + triN(q * 29.0, n).b * 0.1;
-  float band = 0.75 + 0.35 * cos(P.y * 9.0);
-  return c * band;
+  // aglomerados e redemoinhos irregulares: distorção larga (gira as massas) + 4 oitavas, sem faixas por latitude
+  vec3 w = triW(P);
+  vec3 q = P + 0.1 * vec3(triK(P, 1.3, 4.0, w).r - 0.5, triK(P, 1.3, 9.0, w).g - 0.5, triK(P, 1.3, 2.0, w).r - 0.5);
+  q.x += t * 0.0004;
+  return triK(q, 0.9, 7.3, w).r * 0.5 + triK(q, 2.4, 1.0, w).g * 0.28 + triK(q, 6.5, 0.0, w).g * 0.14 + triK(q, 17.0, 0.0, w).b * 0.08;
+}
+// versão barata só para a sombra das nuvens no chão (sem a distorção e sem as oitavas finas)
+float cloudShadow(vec3 P, float t) {
+  vec3 w = triW(P);
+  return triK(P, 0.9, 7.3, w).r * 0.5 + triK(P, 2.4, 1.0, w).g * 0.28 + 0.11;
 }
 `;
 
@@ -52,12 +76,13 @@ export function makeEarth(L, o = {}) {
       varying vec3 vObj; varying vec3 vWN; varying vec3 vWP;
       void main(){
         vec3 P = normalize(vObj), N = normalize(vWN), V = normalize(cameraPosition - vWP), Ls = normalize(uSun);
+        gInit(P);
         float c = landField(P);
         float land = smoothstep(uLand - 0.003, uLand + 0.003, c);
         float shelf = smoothstep(uLand - 0.022, uLand - 0.001, c) * (1.0 - land);
-        vec4 nz = triN(P * 21.0, P), nf = triN(P * 67.0 + 3.0, P);
+        vec4 nz = tri1(P, 21.0, 0.0, P), nf = tri1(P, 67.0, 3.0, P);
         // terra: floresta, savana, deserto, montanhas; gelo nos polos
-        float dry = smoothstep(0.42, 0.68, triN(P * 2.6 + 5.0, P).g + (0.25 - abs(P.y - 0.25)) * 0.35);
+        float dry = smoothstep(0.42, 0.68, tri1(P, 2.6, 5.0, P).g + (0.25 - abs(P.y - 0.25)) * 0.35);
         vec3 forest = mix(vec3(0.07, 0.17, 0.06), vec3(0.16, 0.25, 0.09), nz.g);
         vec3 desert = mix(vec3(0.50, 0.40, 0.25), vec3(0.62, 0.50, 0.33), nf.r);
         vec3 lc = mix(forest, desert, dry);
@@ -66,7 +91,7 @@ export function makeEarth(L, o = {}) {
         lc *= 0.85 + 0.3 * nf.b;
         vec3 oc = mix(vec3(0.010, 0.045, 0.12), vec3(0.03, 0.13, 0.22), shelf);
         oc = mix(oc, vec3(0.06, 0.32, 0.38), shelf * shelf * 0.6);
-        float ice = smoothstep(0.80, 0.86, abs(P.y) + (nz.r - 0.5) * 0.08);
+        float ice = smoothstep(0.92, 0.95, abs(P.y) + (nz.r - 0.5) * 0.08);
         vec3 alb = mix(oc, lc, land);
         alb = mix(alb, vec3(0.85, 0.88, 0.92), ice);
         // iluminação
@@ -74,7 +99,7 @@ export function makeEarth(L, o = {}) {
         float day = smoothstep(-0.08, 0.22, nl);
         float dif = max(nl, 0.0);
         // sombra das nuvens (amostra a nuvem um pouco na direção do sol)
-        float cs = smoothstep(0.47, 0.66, cloudField(normalize(P + Ls * 0.004), uT)) * uCloudAmt;
+        float cs = smoothstep(0.515, 0.55, cloudShadow(normalize(P + Ls * 0.004), uT)) * uCloudAmt;
         dif *= 1.0 - cs * 0.55;
         vec3 sunC = mix(vec3(1.0, 0.55, 0.30), vec3(1.0, 0.97, 0.92), smoothstep(0.0, 0.35, nl));
         vec3 col = alb * sunC * dif * 1.5;
@@ -84,7 +109,7 @@ export function makeEarth(L, o = {}) {
         float sp = pow(max(dot(Np, H), 0.0), 260.0) * 4.0 + pow(max(dot(N, H), 0.0), 40.0) * 0.12;
         col += (1.0 - land) * (1.0 - ice) * sunC * sp * day * (1.0 - cs);
         // luzes das cidades no lado noturno
-        float city = smoothstep(0.70, 0.86, triN(P * 48.0 + 11.0, P).b * 0.6 + triN(P * 9.0, P).g * 0.55) * land * (1.0 - ice) * (1.0 - hi);
+        float city = smoothstep(0.70, 0.86, tri1(P, 48.0, 11.0, P).b * 0.6 + tri1(P, 9.0, 0.0, P).g * 0.55) * land * (1.0 - ice) * (1.0 - hi);
         col += vec3(1.0, 0.62, 0.25) * city * (1.0 - smoothstep(-0.12, 0.05, nl)) * 0.9 * uCityGlow;
         // névoa atmosférica (mais forte na borda e no lado iluminado)
         float fr = pow(1.0 - max(dot(N, V), 0.0), 2.4);
@@ -107,9 +132,10 @@ export function makeEarth(L, o = {}) {
         uniform vec3 uSun; uniform float uT, uCloudAmt, uExposure; varying vec3 vObj; varying vec3 vWN; varying vec3 vWP;
         void main(){
           vec3 P = normalize(vObj), N = normalize(vWN), V = normalize(cameraPosition - vWP), Ls = normalize(uSun);
+          gInit(P);
           float d = cloudField(P, uT);
-          float a = smoothstep(0.47, 0.68, d) * uCloudAmt;
-          float thick = smoothstep(0.58, 0.8, d);
+          float a = smoothstep(0.545, 0.575, d) * uCloudAmt;
+          float thick = smoothstep(0.545, 0.6, d);
           float nl = dot(N, Ls), lit = smoothstep(-0.10, 0.25, nl);
           vec3 sunC = mix(vec3(1.0, 0.5, 0.28), vec3(1.0, 0.98, 0.95), smoothstep(0.0, 0.3, nl));
           vec3 col = sunC * (0.45 + 0.5 * max(nl, 0.0)) * (1.0 - thick * 0.3) * 0.95 * lit + vec3(0.01, 0.015, 0.03);
