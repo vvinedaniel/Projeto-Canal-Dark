@@ -244,3 +244,20 @@ e `tools/bench-cap.cjs` (métodos de captura). Resultados em `out/bench.jsonl`.
   Problemas típicos achados: furos da face ativos antes da obra, equipamentos tapando o assunto, peças flutuando 1 s antes de
   começar, rampas provisórias cobrindo o time-lapse.
 - **Desempenho**: ~4–5 s/quadro (1 processo) com 400–950 draw calls; 121 s ≈ 4 h. Vigia em segundo plano com `out/resume.sh`.
+
+## Ep. 05 — "Para onde vai o cocô dos astronautas?" (o que aprendemos)
+
+- **Tema engraçado** (pedido do dono, como o cocô do ep01), em 6 cenários separados com dissolve: orbita, apollo, banheiro,
+  agua, lixo, reentrada. Peças comuns em `src/sets/comum/`, cada uma com dono, como nos Ep. 02–04. Modelos listados em
+  `ep05-astronauta/docs/MODELOS.md`.
+- **Alinhamento das legendas com ASR offline e grátis**: Vosk (`vosk-model-small-pt-0.3`, baixado de alphacephei.com) +
+  `tools/align_vosk.py` (difflib contra o texto; números exibidos como dígitos). Bem melhor que o alinhamento por energia.
+  Não corte silêncio do começo da narração sem conferir com o ASR (quase perdemos a 1ª frase).
+- **Pedido do cliente: "tudo na nave e no espaço"** — nada de estúdio azul. `comum/fundo.js`: `spaceBackdrop` (estrelas,
+  sol, Terra barata no infinito; mantém as luzes do `L.studio`) e `hullShell` (casco de módulo em corte).
+- **Personagem precisa ler como "astronauta" de relance**: macacão de voo azul com patches genéricos e headset
+  (realista para dentro da estação); gorro + polo não serviu.
+- **Terra procedural**: era ~5 s/quadro só no shader. LOD por oitava + triplanar só onde pesa + gradiente analítico
+  cortaram para menos da metade. Nuvens: nem limiar estreito (blocos), nem base suave demais (borrão).
+- **GTAO** desenha quadrados escuros em volta de objetos aditivos/sem `depthWrite`: esconda-os no passe de normais.
+- **Desempenho**: 1,7–3,7 s/quadro; 94 s (2820 quadros) ≈ 2,5–3 h aqui.

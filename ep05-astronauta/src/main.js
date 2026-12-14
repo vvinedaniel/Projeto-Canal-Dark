@@ -238,9 +238,9 @@ $('#play').addEventListener('click', () => { playing = !playing; });
 function tick(ms) { const dt = Math.min(0.1, (ms - last) / 1000 || 0); last = ms; if (playing) { now = (now + dt) % DUR; frame(now); scrub.value = now; clock.textContent = now.toFixed(2); } requestAnimationFrame(tick); }
 // capas para publicação (?cover=1..3): um quadro do filme com o título por cima, sem legenda
 const COVERS = [
-  { t: 0.8, html: '<h1>Para onde vai o <em>cocô</em> dos astronautas?</h1>' },
+  { t: 0.8, html: '<h1 style="font-size:112px">Para onde vai<br>o <em>cocô</em> dos<br>astronautas?</h1>' },
   { t: 91.5, html: '<h1>Uma <em>estrela cadente</em>… de cocô</h1>' },
-  { t: 12.0, html: '<h1>O banheiro das <em>missões Apollo</em></h1>' }
+  { t: 9.6, html: '<h1>O banheiro das <em>missões Apollo</em></h1>' }
 ];
 const coverN = parseInt(q.get('cover') || '0');
 if (coverN) {
